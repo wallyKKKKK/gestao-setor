@@ -14,7 +14,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright')
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'personal-notes-qa-'));
   const output = path.join(directory, 'notes.js');
   const alias = {};
-  for (const file of ['app/components/note-editor.tsx', 'lib/note-content.ts']) {
+  for (const file of ['app/components/note-editor.tsx', 'app/components/theme-preview.tsx', 'lib/note-content.ts']) {
     const target = path.join(directory, path.basename(file).replace(/\.tsx?$/, '.js'));
     fs.writeFileSync(target, ts.transpileModule(fs.readFileSync(path.join(root, file), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.ReactJSX } }).outputText);
     alias['@/' + file.replace(/\.tsx?$/, '')] = target;
@@ -23,7 +23,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright')
   fs.writeFileSync(path.join(directory, 'db.js'), `let rows=[];let seq=0;exports.supabase={from(){let op='select',payload,filters={};const chain={select(){return chain},eq(k,v){filters[k]=v;return chain},order(){return chain},insert(v){op='insert';payload=v;return chain},update(v){op='update';payload=v;return chain},delete(){op='delete';return chain},single(){return run(true)},then(a,b){return run(false).then(a,b)}};async function run(single){await new Promise(r=>setTimeout(r,100));if(window.failSave&&op==='update')return {data:null,error:{message:'offline'}};let data;if(op==='insert'){data={...payload,id:String(++seq),updated_at:new Date().toISOString()};rows.unshift(data);}else{const matches=rows.filter(row=>Object.entries(filters).every(([k,v])=>row[k]===v));if(op==='update')matches.forEach(row=>Object.assign(row,payload));if(op==='delete')rows=rows.filter(row=>!matches.includes(row));data=single?matches[0]:matches;}return {data:JSON.parse(JSON.stringify(data)),error:null}}return chain}};`);
   fs.appendFileSync(path.join(directory, 'db.js'), `window.linkTask=id=>{rows.find(row=>row.id===id).task_id='42';};`);
   fs.appendFileSync(path.join(directory, 'db.js'), `window.addListNote=()=>rows.push({id:'list-note',user_id:'user',title:'Lista de compras',content:'Para a reunião:\\n- Conferir estoque\\n2. Enviar pedido',updated_at:new Date().toISOString(),task_id:null});`);
-  fs.writeFileSync(path.join(directory, 'entry.js'), `const React=require('react');const {createRoot}=require('react-dom/client');const {PersonalNotes}=require('./notes');const root=createRoot(document.getElementById('root'));window.renderNotes=(key='test')=>root.render(React.createElement(PersonalNotes,{key,userId:'user',onCreateTask:(noteId,title,content,subtasks)=>{window.taskDraft={noteId,title,content,subtasks}},onViewTask:async id=>{window.viewedTask=id}}));window.renderNotes();`);
+  fs.writeFileSync(path.join(directory, 'entry.js'), `const React=require('react');const {createRoot}=require('react-dom/client');const {PersonalNotes}=require('./notes');const {ThemePreview}=require('./theme-preview');const root=createRoot(document.getElementById('root'));window.renderNotes=(key='test',theme='light',section='NOTAS')=>root.render(React.createElement('div',{'data-section-theme':section,style:{background:'var(--app-bg)'}},React.createElement(ThemePreview,{userId:'user',section,title:section,theme,accent:'#0f766e'}),React.createElement(PersonalNotes,{key,userId:'user',onCreateTask:(noteId,title,content,subtasks)=>{window.taskDraft={noteId,title,content,subtasks}},onViewTask:async id=>{window.viewedTask=id}})));window.renderNotes();`);
   await new Promise((resolve, reject) => webpack({ mode: 'development', entry: path.join(directory, 'entry.js'), output: { path: directory, filename: 'bundle.js' }, resolve: { alias: { ...alias, '@/lib/supabase': path.join(directory, 'db.js') }, modules: [path.join(root, 'node_modules')] }, devtool: false }, (error, stats) => error || stats.hasErrors() ? reject(error || new Error(stats.toString())) : resolve()));
   const cssPath = path.join(root, 'app/globals.css');
   const css = await postcss([tailwind({ base: root })]).process(fs.readFileSync(cssPath, 'utf8'), { from: cssPath });
@@ -33,8 +33,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright')
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('dialog', dialog => dialog.accept());
-    await page.route('http://notes.test/**', route => route.fulfill({ contentType: 'text/html', body: '<html><body><div id="root"></div></body></html>' }));
-    await page.goto('http://notes.test');
+    await page.route('http://localhost/**', route => route.fulfill({ contentType: 'text/html', body: '<html><body><div id="root"></div></body></html>' }));
+    await page.goto('http://localhost');
     await page.addStyleTag({ content: css.css });
     await page.addScriptTag({ path: path.join(directory, 'bundle.js') });
     const create = page.getByRole('button', { name: 'Nova nota' });
@@ -42,11 +42,64 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright')
     await create.click();
     const title = page.getByLabel('Título da nota');
     const content = page.getByLabel('Conteúdo da nota');
+    const selectedNote = page.locator('button[aria-current="true"]');
+    const activeAlignment = page.getByRole('button', { name: 'Alinhar à esquerda', exact: true, pressed: true });
+    const toolbar = page.getByRole('toolbar', { name: 'Formatação da nota' });
+    const notesList = page.getByRole('complementary', { name: 'Lista de notas' });
+    const createTask = page.getByRole('button', { name: 'Criar tarefa', exact: true });
+    const fontWeight = locator => locator.evaluate(el => getComputedStyle(el).fontWeight);
+    const colors = locator => locator.evaluate(el => {
+      const { backgroundColor, color, borderLeftColor } = getComputedStyle(el);
+      return { backgroundColor, color, borderLeftColor };
+    });
+    const lightSelection = await colors(selectedNote);
+    const lightToolbar = await colors(toolbar);
+    const normalAccent = (await colors(create)).backgroundColor;
+    assert.equal(await fontWeight(create), '600');
+    assert.equal(await fontWeight(title), '600');
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+    const darkAccent = 'rgb(13, 54, 50)';
+    assert.equal((await colors(create)).backgroundColor, darkAccent);
+    const darkTextBySection = await page.locator('[data-section-theme]').evaluate(el => {
+      const sections = ['CADASTROS', 'NOTAS', 'PRE_VENCIDOS', 'REUNIAO', 'TAREFAS', 'INICIO'];
+      const original = el.dataset.sectionTheme;
+      try {
+        return sections.map(section => {
+          el.dataset.sectionTheme = section;
+          return getComputedStyle(el).getPropertyValue('--app-text').trim();
+        });
+      } finally { el.dataset.sectionTheme = original; }
+    });
+    assert.deepEqual(darkTextBySection, ['#b5b7c0', '#c2c5cb', '#b7bac2', '#adaeb3', '#b7bac2', '#f0f1f4']);
+    assert.equal(await fontWeight(create), '600');
+    assert.equal(await fontWeight(title), '600');
+    assert.equal(await fontWeight(createTask), '600');
+    const darkSelection = await colors(selectedNote);
+    assert.equal(darkSelection.backgroundColor, 'rgb(32, 52, 50)');
+    assert.notEqual(darkSelection.borderLeftColor, darkSelection.backgroundColor);
+    assert.equal((await colors(activeAlignment)).backgroundColor, darkSelection.backgroundColor);
+    assert.equal(await createTask.isDisabled(), true);
+    assert.equal((await colors(createTask)).backgroundColor, 'rgb(39, 40, 46)');
+    assert.equal((await colors(notesList)).backgroundColor, 'rgb(29, 30, 34)');
+    assert.equal((await colors(toolbar.locator('..'))).backgroundColor, 'rgb(39, 40, 46)');
+    assert.equal((await colors(toolbar)).backgroundColor, 'rgb(48, 49, 56)');
+    await page.screenshot({ path: path.join(directory, 'desktop-dark.png') });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: path.join(directory, 'mobile-dark.png'), fullPage: true });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+    assert.equal((await colors(create)).backgroundColor, normalAccent);
+    assert.equal((await colors(selectedNote)).backgroundColor, lightSelection.backgroundColor);
+    assert.equal((await colors(toolbar)).backgroundColor, lightToolbar.backgroundColor);
     await title.fill('Reunião com fornecedores');
     await content.fill('Conferir prazos e valores.');
     await content.press('Control+a');
     await page.getByRole('button', { name: 'Negrito', exact: true }).click();
     assert.equal(await content.locator('strong').innerText(), 'Conferir prazos e valores.');
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+    assert.ok(Number(await fontWeight(content.locator('strong'))) >= 600);
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
     await page.getByLabel('Tamanho da fonte', { exact: true }).selectOption('18px');
     assert.match(await content.innerHTML(), /font-size: 18px/);
     await page.getByRole('button', { name: 'Salvar', exact: true }).click();
@@ -119,6 +172,63 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright')
     const listDraft = await page.evaluate(() => window.taskDraft);
     assert.equal(listDraft.content, 'Para a reunião:');
     assert.deepEqual(listDraft.subtasks, [{ title: 'Conferir estoque', done: false }, { title: 'Enviar pedido', done: false }]);
+    const preview = page.getByRole('complementary', { name: 'Ajustar tema' });
+    const accent = preview.getByLabel('Cor do módulo');
+    const card = preview.getByLabel('Cards e campos');
+    const openPreview = () => page.evaluate(() => {
+      window.history.pushState({}, '', '?ajustar-tema=1');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    assert.equal(await preview.count(), 0);
+    await openPreview();
+    await accent.fill('#993366');
+    await card.fill('#ddeeff');
+    assert.equal((await colors(create)).backgroundColor, 'rgb(153, 51, 102)');
+    assert.equal(await card.inputValue(), '#ddeeff');
+    await preview.getByRole('status').waitFor();
+    await page.evaluate(() => {
+      localStorage.setItem('wally-theme-preview:user:TAREFAS:dark', JSON.stringify({ '--app-bg': '#181818', invalid: 'omit' }));
+      localStorage.setItem('wally-theme-preview:other:NOTAS:light', JSON.stringify({ '--app-bg': '#000000' }));
+    });
+    const [paletteFile] = await Promise.all([
+      page.waitForEvent('download'),
+      preview.getByRole('button', { name: 'Exportar paletas' }).click(),
+    ]);
+    assert.equal(paletteFile.suggestedFilename(), 'paletas-tema.json');
+    assert.deepEqual(JSON.parse(fs.readFileSync(await paletteFile.path(), 'utf8')), { palettes: [
+      { section: 'NOTAS', theme: 'light', colors: { '--preview-accent': '#993366', '--app-surface-soft': '#ddeeff' } },
+      { section: 'TAREFAS', theme: 'dark', colors: { '--app-bg': '#181818' } },
+    ] });
+    await page.evaluate(() => window.renderNotes('list-conversion', 'light', 'TAREFAS'));
+    await preview.getByText('TAREFAS · Claro', { exact: true }).waitFor();
+    assert.equal((await colors(create)).backgroundColor, normalAccent);
+    await page.evaluate(() => {
+      document.documentElement.dataset.theme = 'dark';
+      window.renderNotes('list-conversion', 'dark');
+    });
+    await preview.getByText('NOTAS · Escuro', { exact: true }).waitFor();
+    assert.equal((await colors(create)).backgroundColor, darkAccent);
+    await preview.getByRole('button', { name: 'Padrão' }).click();
+    assert.equal(await accent.inputValue(), '#0d3632');
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+    await page.evaluate(() => window.renderNotes('list-conversion'));
+    await preview.getByText('NOTAS · Claro', { exact: true }).waitFor();
+    assert.equal(await accent.inputValue(), '#993366');
+    assert.equal(await card.inputValue(), '#ddeeff');
+    await preview.getByRole('button', { name: 'Fechar prévia' }).click();
+    await preview.waitFor({ state: 'detached' });
+    assert.equal(new URL(page.url()).searchParams.has('ajustar-tema'), false);
+    assert.equal(await page.locator('[data-section-theme]').evaluate(el => el.style.getPropertyValue('--app-surface-soft')), '');
+    await openPreview();
+    await accent.waitFor();
+    assert.equal(await accent.inputValue(), '#993366');
+    await preview.getByRole('button', { name: 'Padrão' }).click();
+    assert.equal(await accent.inputValue(), '#0f766e');
+    await preview.getByRole('button', { name: 'Fechar prévia' }).click();
+    await preview.waitFor({ state: 'detached' });
+    await openPreview();
+    await accent.waitFor({ state: 'visible' });
+    assert.equal(await page.evaluate(() => localStorage.getItem('wally-theme-preview:user:NOTAS:light')), null);
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ passed: true, screenshots: directory }));
   } finally { await browser.close(); }

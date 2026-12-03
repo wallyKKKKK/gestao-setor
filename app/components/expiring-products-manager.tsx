@@ -930,13 +930,13 @@ export function ExpiringProductsManager() {
             {activeTab === 'calculate' && (
               <section className="flex h-full min-h-0 items-center justify-center overflow-auto p-4">
                 <div className="w-full max-w-3xl rounded-[28px] border-2 border-dashed border-slate-200 bg-slate-50 p-6 text-center">
-                  <Calculator size={34} className="mx-auto text-[var(--section-accent)]" />
+                  <Calculator size={34} className="mx-auto text-[var(--section-ink)]" />
                   <h2 className="mt-3 text-xl font-black uppercase italic text-slate-950">Calcular pre-vencidos</h2>
                   <p className="mx-auto mt-1 max-w-2xl text-sm font-bold leading-relaxed text-slate-500">O sistema cruza o arquivo importado com as regras ativas e gera o relatorio dos itens que entram em oferta.</p>
                   <div className="mt-5 grid grid-cols-2 gap-2 text-left md:grid-cols-4">
                     <div className="rounded-2xl bg-white px-4 py-3"><p className="text-[9px] font-black uppercase text-slate-400">Importados</p><p className="text-2xl font-black text-slate-950">{summary.imported.toLocaleString('pt-BR')}</p></div>
                     <div className="rounded-2xl bg-white px-4 py-3"><p className="text-[9px] font-black uppercase text-slate-400">Regras</p><p className="text-2xl font-black text-slate-950">{summary.rules.toLocaleString('pt-BR')}</p></div>
-                    <div className="rounded-2xl bg-[color-mix(in_srgb,var(--section-accent)_10%,white)] px-4 py-3"><p className="text-[9px] font-black uppercase text-[var(--section-accent)]">Entrariam</p><p className="text-2xl font-black text-slate-950">{eligibleRows.length.toLocaleString('pt-BR')}</p></div>
+                    <div className="rounded-2xl bg-[var(--section-tint)] px-4 py-3"><p className="text-[9px] font-black uppercase text-[var(--section-ink)]">Entrariam</p><p className="text-2xl font-black text-slate-950">{eligibleRows.length.toLocaleString('pt-BR')}</p></div>
                     <div className="rounded-2xl bg-amber-50 px-4 py-3"><p className="text-[9px] font-black uppercase text-amber-600">Fora regra</p><p className="text-2xl font-black text-slate-950">{summary.ignored.toLocaleString('pt-BR')}</p></div>
                   </div>
                   <button onClick={calculateExpiringItems} className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--section-accent)] px-6 text-xs font-black uppercase tracking-widest text-white transition hover:brightness-95">
@@ -950,7 +950,7 @@ export function ExpiringProductsManager() {
               <section className="flex h-full min-h-0 flex-col overflow-hidden">
             <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-200 p-3">
               {([['offers', 'Em oferta', reportRows.length], ['excluded', 'Fora das regras', excludedRows.length]] as const).map(([mode, label, count]) => (
-                <button key={mode} type="button" aria-pressed={reportMode === mode} onClick={() => setReportMode(mode)} className={`rounded-lg border px-3 py-2 text-xs font-bold ${reportMode === mode ? 'border-[var(--section-accent)] text-[var(--section-accent)]' : 'border-slate-200 text-slate-600'}`}>{label} ({count})</button>
+                <button key={mode} type="button" aria-pressed={reportMode === mode} onClick={() => setReportMode(mode)} className={`rounded-lg border px-3 py-2 text-xs font-bold ${reportMode === mode ? 'border-[var(--section-accent)] text-[var(--section-ink)]' : 'border-slate-200 text-slate-600'}`}>{label} ({count})</button>
               ))}
               {reportMode === 'excluded' && <button type="button" disabled={!excludedRows.length} onClick={() => void exportExcluded()} className="ml-auto inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"><Download size={15} /> Exportar XLSX</button>}
             </div>
@@ -1107,7 +1107,7 @@ export function ExpiringProductsManager() {
                           <p className="mt-1 truncate text-xs font-black uppercase text-slate-700" title={rule.scope_type === 'validity' ? 'Todos os produtos dentro do periodo' : expiringRuleTargets(rule).join(', ')}>{rule.scope_type === 'validity' ? 'Todos os produtos dentro do periodo' : expiringRuleTargets(rule).join(', ')}</p>
                         </div>
                         <span className="text-xs font-black uppercase text-slate-700 md:text-right">{rule.min_days_to_expire}–{rule.max_days_to_expire} dias</span>
-                        <span className="rounded-2xl bg-[color-mix(in_srgb,var(--section-accent)_10%,white)] px-3 py-2 text-center text-sm font-black text-[var(--section-accent)]">{discountLabel(rule)}</span>
+                          <span className="rounded-2xl bg-[var(--section-tint)] px-3 py-2 text-center text-sm font-black text-[var(--section-ink)]">{discountLabel(rule)}</span>
                         <button
                           type="button"
                           disabled={!rule.is_active}
@@ -1340,7 +1340,7 @@ export function ExpiringProductsManager() {
                         <td className="px-3 py-3 font-bold text-slate-500">{normalizeBranchCode(item.branch_code)} - {branchByCode.get(normalizeBranchCode(item.branch_code))?.name || item.branch_name || 'LOJA NAO CADASTRADA'}</td>
                         <td className="px-3 py-3 font-bold uppercase text-slate-500">{rule?.name}</td>
                         <td className="px-3 py-3 text-right font-black text-blue-700">{price ? money(price) : '-'}{warnings.map(warning => <p key={warning} className="mt-1 text-amber-800">{warning}</p>)}</td>
-                        <td className="px-3 py-3 text-right font-black text-[var(--section-accent)]">{rule ? discountLabel(rule) : '-'}</td>
+                        <td className="px-3 py-3 text-right font-black text-[var(--section-ink)]">{rule ? discountLabel(rule) : '-'}</td>
                         <td className="px-3 py-3 font-mono text-[11px] text-slate-500">{line}</td>
                       </tr>
                     ))}

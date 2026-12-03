@@ -1,0 +1,1 @@
+const React=require('react');const {createRoot}=require('react-dom/client');const {SupplierShortageHistory}=require('./supplier-shortage-history');const root=createRoot(document.getElementById('root'));window.renderHistory=(canSeeAll=false)=>root.render(React.createElement(SupplierShortageHistory,{canSeeAll,sector:'Compras',sectors:['Compras','Geral']}));window.renderHistory();

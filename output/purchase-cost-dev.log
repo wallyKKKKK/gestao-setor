@@ -1,0 +1,32 @@
+▲ Next.js 16.2.4 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.91.36.87:3000
+- Environments: .env.local
+✓ Ready in 1722ms
+
+ GET / 200 in 1839ms (next.js: 640ms, proxy.ts: 443ms, application-code: 756ms)
+ GET / 200 in 148ms (next.js: 18ms, proxy.ts: 12ms, application-code: 118ms)
+ GET /api/reallocation/products/attributes?field=classification 200 in 2.8s (next.js: 418ms, proxy.ts: 9ms, application-code: 2.4s)
+ GET /api/reallocation/products/attributes?field=classification 200 in 614ms (next.js: 9ms, proxy.ts: 26ms, application-code: 578ms)
+ GET /api/purchase-quotation/settlement?page=0 200 in 1532ms (next.js: 145ms, proxy.ts: 20ms, application-code: 1367ms)
+ GET /api/purchase-quotation/summary 200 in 2.1s (next.js: 257ms, proxy.ts: 22ms, application-code: 1854ms)
+ GET / 200 in 148ms (next.js: 34ms, proxy.ts: 19ms, application-code: 96ms)
+ GET /api/google-calendar/status?userId=f439f606-45f3-4fb0-819b-c250142e91d6 200 in 1680ms (next.js: 392ms, proxy.ts: 32ms, application-code: 1256ms)
+ GET /api/google-calendar/status?userId=f439f606-45f3-4fb0-819b-c250142e91d6 200 in 980ms (next.js: 10ms, proxy.ts: 5ms, application-code: 965ms)
+✓ Compiled in 2.2s
+ GET / 200 in 1491ms (next.js: 333ms, proxy.ts: 107ms, application-code: 1051ms)
+ GET / 200 in 1587ms (next.js: 266ms, proxy.ts: 107ms, application-code: 1215ms)
+✓ Compiled in 293ms
+✓ Compiled in 429ms
+ GET / 200 in 1279ms (next.js: 742ms, proxy.ts: 133ms, application-code: 404ms)
+ GET / 200 in 251ms (next.js: 21ms, proxy.ts: 144ms, application-code: 85ms)
+✓ Compiled in 419ms
+ GET / 200 in 571ms (next.js: 352ms, proxy.ts: 96ms, application-code: 122ms)
+✓ Compiled in 330ms
+✓ Compiled in 275ms
+ GET / 200 in 1218ms (next.js: 333ms, proxy.ts: 616ms, application-code: 268ms)
+ GET / 200 in 170ms (next.js: 31ms, proxy.ts: 20ms, application-code: 119ms)
+✓ Compiled in 218ms
+✓ Compiled in 522ms
+ GET / 200 in 902ms (next.js: 225ms, proxy.ts: 487ms, application-code: 190ms)
+ GET / 200 in 116ms (next.js: 20ms, proxy.ts: 17ms, application-code: 78ms)

@@ -1,0 +1,11 @@
+▲ Next.js 16.2.4 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.91.36.106:3000
+- Environments: .env.local
+✓ Ready in 4.9s
+
+ GET / 200 in 5.4s (next.js: 598ms, proxy.ts: 911ms, application-code: 3.9s)
+ GET / 200 in 1548ms (next.js: 925ms, proxy.ts: 166ms, application-code: 458ms)
+✓ Finished filesystem cache database compaction in 10.5s
+ GET / 200 in 319ms (next.js: 61ms, proxy.ts: 23ms, application-code: 235ms)
+ GET / 200 in 223ms (next.js: 32ms, proxy.ts: 23ms, application-code: 168ms)

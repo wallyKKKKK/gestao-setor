@@ -93,7 +93,7 @@ export function TaskDrawer({ task, profiles, user, userRole, onTradeNotesChanged
   };
 
   return (
-    <div role={task ? 'dialog' : undefined} aria-modal={task ? true : undefined} aria-labelledby={task ? 'task-details-title' : undefined} className={`fixed inset-0 z-[250] transition-all duration-500 ${task ? "visible" : "invisible pointer-events-none"}`}>
+    <div role={task ? 'dialog' : undefined} aria-modal={task ? true : undefined} aria-labelledby={task ? 'task-details-title' : undefined} className={`fixed inset-x-0 bottom-0 top-16 z-[250] transition-all duration-500 ${task ? "visible" : "invisible pointer-events-none"}`}>
       <div
         className={`absolute inset-0 bg-slate-900/10 transition-opacity duration-500 ${task ? "opacity-100" : "opacity-0"}`}
         onClick={onClose}

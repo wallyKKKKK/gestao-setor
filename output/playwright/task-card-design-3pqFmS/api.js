@@ -1,0 +1,1 @@
+for(const name of ["addAuditLog","addTaskHistory","updateTaskCompletion","updateTaskSubtasks"]){exports[name]=async(...args)=>{window.lastMutation={name,args}}}

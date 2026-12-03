@@ -1,0 +1,1 @@
+const React=require('react');const {createRoot}=require('react-dom/client');const {PurchaseQuotationSettlement}=require('./purchase-quotation-settlement');const noop=()=>{};createRoot(document.getElementById('root')).render(React.createElement(PurchaseQuotationSettlement,{active:true,roundId:'round',onClosed:noop,onDirtyChange:noop}));

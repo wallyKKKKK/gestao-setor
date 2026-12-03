@@ -288,7 +288,7 @@ test('task card renders warning and original workflow together, without affectin
   const warned = render(processTasks([{ ...base, workflow_status: 'bloqueada' }])[0]);
   assert.match(warned, /Ver pendência da ocorrência anterior/);
   assert.doesNotMatch(warned, /Última ocorrência não concluída/);
-  assert.match(warned, /--task-card-edge:var\(--color-amber-400\)/);
+  assert.match(warned, /data-task-tone="previous"/);
   assert.match(warned, /bg-amber-500/);
   assert.match(warned, /Bloqueada/);
   const normal = render(processTasks([{ ...base, last_done_date: '2026-10-20' }])[0]);
@@ -332,6 +332,40 @@ test('task card renders warning and original workflow together, without affectin
     const browser = await chromium.launch({ headless: true, channel: 'msedge' });
     try {
       const page = await browser.newPage();
+      const statusCards = [
+        { last_done_date: '2026-10-27' },
+        { repeat_days: '', is_one_off: true, due_date: '2026-10-20' },
+        { last_done_date: '2026-10-20', workflow_status: 'em_andamento' },
+      ].map(changes => render(processTasks([{ ...base, ...changes }])[0])).join('');
+      await page.setContent(`<html data-theme="dark"><body><main data-section-theme="TAREFAS">${statusCards}</main></body></html>`);
+      await page.addStyleTag({ content: `${css.css}\n[data-task-card], [data-task-card] h3 { transition: none !important; }` });
+      const contrasts = await page.locator('[data-task-card]').evaluateAll(cards => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 1;
+        const ctx = canvas.getContext('2d');
+        function luminance(color, background) {
+          ctx.clearRect(0, 0, 1, 1);
+          ctx.fillStyle = background;
+          ctx.fillRect(0, 0, 1, 1);
+          ctx.fillStyle = color;
+          ctx.fillRect(0, 0, 1, 1);
+          const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map(value => {
+            const channel = value / 255;
+            return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        }
+        return cards.map(card => {
+          const background = getComputedStyle(card).backgroundColor;
+          const text = getComputedStyle(card.querySelector('h3')).color;
+          const a = luminance(background, background);
+          const b = luminance(text, background);
+          return { ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), background, text };
+        });
+      });
+      assert.equal(contrasts.length, 3);
+      assert.ok(contrasts.every(({ ratio }) => ratio >= 4.5), `Status card title contrasts: ${JSON.stringify(contrasts)}`);
+      await page.screenshot({ path: path.join(directory, 'dark-status-cards.png'), fullPage: true });
       for (const [name, width, height] of [['desktop', 1440, 900], ['mobile', 390, 844]]) {
         await page.setViewportSize({ width, height });
         const card = warned.replace(/<button[^>]*aria-label="Ver pendência da ocorrência anterior"[\s\S]*?<\/button>/, '<div id="notice"></div>');

@@ -19,6 +19,7 @@ import { SettingsModal } from '@/app/components/settings-modal'
 import { TaskDrawer } from '@/app/components/task-drawer'
 import { TaskListView } from '@/app/components/task-list-view'
 import { TableFocusController } from '@/app/components/table-focus-controller'
+import { ThemePreview } from '@/app/components/theme-preview'
 import { WeeklyTaskScheduleView } from '@/app/components/weekly-task-schedule-view'
 import { showSystemToast } from '@/app/components/system-toast'
 import { NAV_CATEGORIES } from '@/app/constants'
@@ -78,6 +79,7 @@ const SectionLoader = () => (
 const DEFAULT_TASK_CATEGORY = 'Geral'
 const PersonalNotes = dynamic(() => import('@/app/components/personal-notes').then(mod => mod.PersonalNotes), { loading: SectionLoader })
 const ToolsManager = dynamic(() => import('@/app/components/tools-manager').then(mod => mod.ToolsManager), { loading: SectionLoader })
+const SupplierShortageHistory = dynamic(() => import('@/app/components/supplier-shortage-history').then(mod => mod.SupplierShortageHistory), { loading: SectionLoader })
 
 const AuditTimeline = dynamic(() => import('@/app/components/audit-timeline').then((mod) => mod.AuditTimeline), { loading: SectionLoader })
 const MeetingCalendarView = dynamic(() => import('@/app/components/meeting-calendar-view').then((mod) => mod.MeetingCalendarView), { loading: SectionLoader })
@@ -154,6 +156,7 @@ const SECTION_LABELS: Record<AppSection, string> = {
   TAREFAS: 'Tarefas',
   COMPRAS_IA: 'Compras IA',
   COTACOES: 'Cotações de Compras',
+  RUPTURAS: 'Rupturas',
   REUNIAO: 'Agenda',
   CADASTROS: 'Cadastros',
   ESTOQUE_ERP: 'Estoque ERP',
@@ -1625,15 +1628,14 @@ const toggleMeetingComplete = useCallback(async (task: ProcessedTask) => {
       ? 'INICIO'
       : activeSection;
   const visibleSectionTheme = getSectionTheme(visibleSection);
-  const baseBackground = theme === 'dark' ? '#111827' : '#E8EEF7';
   const appThemeStyle = {
-    background: baseBackground,
-    '--section-accent': visibleSectionTheme.accent,
+    background: 'var(--app-bg)',
+    '--section-accent': `var(--preview-accent, var(--section-default-accent, ${visibleSectionTheme.accent}))`,
     '--section-soft': visibleSectionTheme.soft,
     '--section-soft-dark': visibleSectionTheme.softDark,
   } as CSSProperties;
   const availableSections = useMemo<AppSection[]>(() => {
-    const sections: AppSection[] = ['TAREFAS', 'REUNIAO', 'NOTAS', 'FERRAMENTAS', 'CADASTROS', 'BALACUBACO'];
+    const sections: AppSection[] = ['TAREFAS', 'REUNIAO', 'NOTAS', 'FERRAMENTAS', 'CADASTROS', 'BALACUBACO', 'RUPTURAS'];
     if (canAccessErpInventory) sections.push('ESTOQUE_ERP');
     if (canAccessPaymentTerms) sections.push('COMPRAS_IA', 'COTACOES', 'PRAZOS');
     if (canAccessPricing) sections.push('PRECIFICACAO', 'PRE_VENCIDOS');
@@ -1657,6 +1659,7 @@ const toggleMeetingComplete = useCallback(async (task: ProcessedTask) => {
       { id: 'module:REUNIAO', title: 'Agenda', description: 'Abrir agenda mensal e compromissos', section: 'REUNIAO', type: 'Modulo', keywords: 'reuniao agenda calendario google eventos' },
       { id: 'module:NOTAS', title: 'Bloco de notas', description: 'Abrir minhas anotações pessoais', section: 'NOTAS', type: 'Modulo', keywords: 'notas anotacoes bloco pessoal rascunho' },
       { id: 'module:FERRAMENTAS', title: 'Ferramentas', description: 'Programas e utilitários para download', section: 'FERRAMENTAS', type: 'Modulo', keywords: 'ferramentas programas executaveis downloads utilitarios baixar' },
+      { id: 'module:RUPTURAS', title: 'Histórico de rupturas', description: 'Itens não atendidos pelos fornecedores', section: 'RUPTURAS', type: 'Modulo', keywords: 'falta ruptura fornecedor pedido quantidade historico' },
     ];
 
     if (canAccessRegistries) items.push({ id: 'module:CADASTROS', title: 'Cadastros', description: 'Produtos, lojas e fornecedores', section: 'CADASTROS', type: 'Modulo', keywords: 'cadastros produtos lojas fornecedores' });
@@ -1754,11 +1757,14 @@ const toggleMeetingComplete = useCallback(async (task: ProcessedTask) => {
 
   return (
     <div
-      className={`app-responsive-root app-density-compact text-slate-900 font-sans w-full ${isWeeklyTaskView ? 'h-dvh overflow-clip pb-24 md:pb-0' : 'min-h-screen overflow-x-clip'} ${isWeeklyTaskView || visibleSection === 'INICIO' ? '' : visibleSection === 'TRANSPORTE' || visibleSection === 'REUNIAO' || visibleSection === 'BALACUBACO' || visibleSection === 'COMPRAS_IA' || visibleSection === 'PRE_VENCIDOS' || visibleSection === 'ESTOQUE_ERP' ? 'pb-24 md:pb-0' : 'pb-24 md:pb-20'}`}
+      className={`app-responsive-root app-density-compact text-slate-900 font-sans w-full ${visibleSection === 'INICIO' ? 'h-dvh overflow-hidden' : isWeeklyTaskView ? 'h-dvh overflow-clip pb-24 md:pb-0' : 'min-h-screen overflow-x-clip'} ${isWeeklyTaskView || visibleSection === 'INICIO' ? '' : visibleSection === 'TRANSPORTE' || visibleSection === 'REUNIAO' || visibleSection === 'BALACUBACO' || visibleSection === 'COMPRAS_IA' || visibleSection === 'PRE_VENCIDOS' || visibleSection === 'ESTOQUE_ERP' ? 'pb-24 md:pb-0' : 'pb-24 md:pb-20'}`}
       data-section-theme={visibleSection}
       style={appThemeStyle}
     >
       <TableFocusController />
+      {process.env.NODE_ENV === 'development' && (
+        <ThemePreview userId={user.id} section={visibleSection} title={SECTION_LABELS[visibleSection]} theme={theme} accent={visibleSectionTheme.accent} />
+      )}
 {showCreateBox && (
   <CreateTaskModal
     taskTitle={taskTitle}
@@ -1821,7 +1827,7 @@ const toggleMeetingComplete = useCallback(async (task: ProcessedTask) => {
         />
       </div>
 
-      <div className={visibleSection === 'INICIO' ? '' : isWeeklyTaskView ? 'flex h-full flex-col md:pl-20' : 'md:pl-20'}>
+      <div className={visibleSection === 'INICIO' ? 'flex h-full min-h-0 flex-col' : isWeeklyTaskView ? 'flex h-full flex-col md:pl-20' : 'md:pl-20'}>
       <AppShellNav
         section={visibleSection}
         sectionTitle={SECTION_LABELS[visibleSection]}
@@ -1838,10 +1844,10 @@ const toggleMeetingComplete = useCallback(async (task: ProcessedTask) => {
               }
               setShowCreateBox(!showCreateBox);
             }}
-            className={`flex h-12 w-full max-w-[340px] items-center justify-center gap-3 rounded-full border-2 px-7 text-[11px] font-black uppercase tracking-[0.18em] transition-all duration-300 ${
+            className={`task-create-action flex h-12 w-full max-w-[340px] cursor-pointer items-center justify-center gap-3 rounded-2xl border-2 px-7 text-[11px] font-black uppercase tracking-[0.18em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--section-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--app-bg)] ${
               showCreateBox
                 ? 'border-slate-200 bg-slate-100 text-slate-500 shadow-none'
-                : 'border-[var(--section-accent)] bg-[var(--section-accent)] text-white shadow-[0_8px_18px_color-mix(in_srgb,var(--section-accent)_24%,transparent)] hover:brightness-95 hover:shadow-[0_10px_22px_color-mix(in_srgb,var(--section-accent)_30%,transparent)]'
+                : 'border-[var(--section-accent)] bg-[var(--section-accent)] text-white shadow-[0_8px_18px_color-mix(in_srgb,var(--section-accent)_24%,transparent)]'
             }`}
           >
             {showCreateBox ? <><X size={18} /> Cancelar Operação</> : <><Plus size={18} strokeWidth={3} /> Lançar Nova Tarefa</>}
@@ -2074,6 +2080,9 @@ const toggleMeetingComplete = useCallback(async (task: ProcessedTask) => {
           session={quotationDraft?.owner === user.id ? quotationDraft.session : null}
           onSessionChange={changeQuotationSession}
         />
+      ) : visibleSection === 'RUPTURAS' ? (
+        <SupplierShortageHistory key={`${user.id}:${userSector}:${userRole}`} sector={userSector} canSeeAll={userRole === 'admin'}
+          sectors={Array.from(new Set(['Geral', ...profiles.map(profile => profile.sector?.trim()).filter((sector): sector is string => Boolean(sector))])).sort((a, b) => a.localeCompare(b, 'pt-BR'))} />
       ) : visibleSection === 'CADASTROS' ? (
         <RegistrationsManager
           canManageBranches={canManageBranches}

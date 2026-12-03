@@ -1,8 +1,12 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Bot, ClipboardList, Download, Loader2, PackageSearch, Send, Sparkles, Upload, UserRound } from 'lucide-react';
 import { getAuthHeaders } from '@/lib/auth-headers';
+import { PurchaseCostUpdater } from './purchase-cost-updater';
+import { PurchaseA7Order } from './purchase-a7-order';
+import { fetchPricingBranches } from '@/lib/api';
+import type { PricingBranch } from '@/lib/types';
 
 type AssistantMessage = {
   role: 'user' | 'assistant';
@@ -132,6 +136,32 @@ function toneClass(tone: AssistantResponse['insights'][number]['tone']) {
 }
 
 export function PurchaseAssistant() {
+  const [view, setView] = useState<'costs' | 'a7' | 'assistant'>('costs');
+  const [branches, setBranches] = useState<PricingBranch[]>([]);
+  const [branchesLoading, setBranchesLoading] = useState(true);
+  const [branchesError, setBranchesError] = useState('');
+  const [branchesVersion, setBranchesVersion] = useState(0);
+  useEffect(() => {
+    let active = true;
+    fetchPricingBranches().then(rows => {
+      if (active) { setBranches(rows); setBranchesError(''); }
+    }).catch(() => {
+      if (active) { setBranches([]); setBranchesError('Não foi possível carregar as lojas de Cadastros. Tente atualizar as lojas.'); }
+    }).finally(() => { if (active) setBranchesLoading(false); });
+    return () => { active = false; };
+  }, [branchesVersion]);
+  function reloadBranches() { setBranchesLoading(true); setBranchesError(''); setBranchesVersion(value => value + 1); }
+  return <>
+    <div role="tablist" aria-label="Assistente de compras" className="mx-auto flex max-w-[1480px] gap-2 overflow-x-auto border-b border-slate-200 px-4 pt-4 sm:px-6">
+      {([['costs', 'Atualizar custos'], ['a7', 'Preparar pedido'], ['assistant', 'Consultas e catálogos']] as const).map(([key, label]) => <button key={key} id={`purchase-tab-${key}`} role="tab" aria-selected={view === key} aria-controls={`purchase-panel-${key}`} onClick={() => setView(key)} className={`shrink-0 rounded-t-md px-4 py-2 text-sm font-semibold ${view === key ? 'bg-white text-emerald-800' : 'text-slate-600'}`}>{label}</button>)}
+    </div>
+    <div id="purchase-panel-costs" role="tabpanel" aria-labelledby="purchase-tab-costs" hidden={view !== 'costs'}><PurchaseCostUpdater /></div>
+    <div id="purchase-panel-a7" role="tabpanel" aria-labelledby="purchase-tab-a7" hidden={view !== 'a7'}><PurchaseA7Order branches={branches} branchesLoading={branchesLoading} branchesError={branchesError} onReloadBranches={reloadBranches} /></div>
+    <div id="purchase-panel-assistant" role="tabpanel" aria-labelledby="purchase-tab-assistant" hidden={view !== 'assistant'}><PurchaseAssistantChat /></div>
+  </>;
+}
+
+function PurchaseAssistantChat() {
   const [messages, setMessages] = useState<AssistantMessage[]>([
     {
       role: 'assistant',

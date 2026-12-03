@@ -1,0 +1,1 @@
+const React=require('react');const {createRoot}=require('react-dom/client');const {PurchaseA7Order}=require('./app/components/purchase-a7-order');createRoot(document.getElementById('root')).render(React.createElement(PurchaseA7Order));

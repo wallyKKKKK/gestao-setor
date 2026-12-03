@@ -16,6 +16,7 @@ import {
   Moon,
   NotebookPen,
   PackageSearch,
+  PackageX,
   Search,
   RefreshCw,
   Settings,
@@ -78,6 +79,7 @@ const SECTION_NAV_META: Record<AppSection, { icon: LucideIcon }> = {
   FERRAMENTAS: { icon: Wrench },
   COMPRAS_IA: { icon: ShoppingCart },
   COTACOES: { icon: FileText },
+  RUPTURAS: { icon: PackageX },
   CADASTROS: { icon: Database },
   ESTOQUE_ERP: { icon: PackageSearch },
   PRECIFICACAO: { icon: Tags },
@@ -192,9 +194,9 @@ export function AppShellNav({
 
   return (
     <div className="sticky top-0 z-[200] w-full">
-      <nav className="flex h-16 items-center justify-between border-b border-white/10 bg-[#151D33] px-3 text-white shadow-[0_8px_24px_rgba(15,23,42,0.22)] sm:px-5">
+      <nav className={`flex h-16 items-center justify-between border-b border-transparent bg-[#151D33] px-3 text-white sm:px-5 ${section !== 'INICIO' ? 'md:-ml-1 md:pl-6' : ''}`}>
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 overflow-visible">
-          <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-lg ${sectionTheme.iconClassName}`}>
+          <div data-theme-accent-fill className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-lg ${sectionTheme.iconClassName}`}>
             <SectionIcon size={22} strokeWidth={2.8} />
           </div>
 
@@ -205,7 +207,7 @@ export function AppShellNav({
             {sectionSubtitle && (
               <p
                 className="mt-0.5 truncate text-[9px] font-black uppercase tracking-[0.18em]"
-                style={{ color: sectionTheme.accent }}
+                style={{ color: `var(--section-ink, ${sectionTheme.accent})` }}
               >
                 {sectionSubtitle}
               </p>
@@ -229,8 +231,7 @@ export function AppShellNav({
             type="button"
             onClick={onRefresh}
             disabled={isRefreshing}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border bg-white/5 text-slate-200 transition-all hover:bg-white/10 hover:text-white disabled:cursor-wait disabled:opacity-60 lg:w-auto lg:px-3"
-            style={{ borderColor: `${sectionTheme.accent}55` }}
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-transparent bg-white/5 text-slate-200 transition-all hover:bg-white/10 hover:text-white disabled:cursor-wait disabled:opacity-60 lg:w-auto lg:px-3"
             aria-label="Atualizar dados do sistema"
             title="Atualizar dados"
           >
@@ -261,10 +262,12 @@ export function AppShellNav({
               <>
                 <div className="fixed inset-0 z-[120]" onMouseDown={() => setShowNotifications(false)} />
                 <div
+                  role="region"
+                  aria-label="Notificações"
                   className="fixed right-3 top-[4.5rem] z-[130] flex max-h-[min(620px,calc(100vh-5.25rem))] w-[min(430px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white text-slate-900 shadow-[0_24px_70px_rgba(15,23,42,0.24)] sm:right-5"
                   onMouseDown={(event) => event.stopPropagation()}
                 >
-                  <div className="border-b border-slate-100 bg-gradient-to-br from-white to-blue-50/70 px-4 py-4">
+                  <header className="border-b border-slate-100 bg-gradient-to-br from-white to-blue-50/70 px-4 py-4 dark:bg-[var(--app-surface-soft)] dark:bg-none">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-3">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-[0_10px_24px_rgba(37,99,235,0.24)]">
@@ -308,13 +311,13 @@ export function AppShellNav({
                           type="button"
                           onClick={onMarkAllNotificationsRead}
                           disabled={notifications.length === 0 || unreadCount === 0}
-                          className="rounded-full bg-slate-950 px-3 py-1.5 text-[9px] font-black uppercase tracking-widest text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                          className="rounded-full bg-slate-950 px-3 py-1.5 text-[9px] font-black uppercase tracking-widest text-[white] transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-[var(--app-surface-muted)] dark:disabled:text-[var(--app-text-faint)]"
                         >
                           Marcar tudo como lido
                         </button>
                       </div>
                     </div>
-                  </div>
+                  </header>
 
                   {browserNotificationPermission !== 'granted' && (
                     <div className="border-b border-slate-100 bg-white px-3 py-3">
@@ -322,7 +325,7 @@ export function AppShellNav({
                         type="button"
                         onClick={onRequestBrowserNotifications}
                         disabled={browserNotificationPermission === 'unsupported' || browserNotificationPermission === 'denied'}
-                        className="flex w-full items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-blue-50/60 px-3 py-2.5 text-left transition hover:border-blue-300 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-55"
+                        className="flex w-full items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-blue-50/60 px-3 py-2.5 text-left transition enabled:hover:border-blue-300 enabled:hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-55 dark:bg-[var(--section-tint)] dark:enabled:hover:bg-[var(--app-surface-muted)]"
                       >
                         <span className="min-w-0">
                           <span className="block text-[10px] font-black uppercase tracking-[0.16em] text-slate-900">
@@ -379,7 +382,7 @@ export function AppShellNav({
                     </div>
                   )}
 
-                  <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto bg-slate-50/80 p-3">
+                  <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto bg-slate-50/80 p-3 dark:bg-[var(--app-bg)]">
                     {notifications.length === 0 ? (
                       <div className="rounded-3xl border border-dashed border-slate-200 bg-white p-8 text-center">
                         <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">Nada novo por aqui</p>
@@ -420,8 +423,8 @@ export function AppShellNav({
                                       onNotificationSelect(notification);
                                       setShowNotifications(false);
                                     }}
-                                    className={`flex w-full gap-3 rounded-2xl border p-3 text-left transition hover:border-blue-200 hover:bg-blue-50/70 ${
-                                      isUnread ? 'border-blue-100 bg-blue-50/80 shadow-sm' : 'border-transparent bg-slate-50/70'
+                                    className={`flex w-full gap-3 rounded-2xl border p-3 text-left transition hover:border-blue-200 hover:bg-blue-50/70 dark:hover:bg-[var(--app-surface-muted)] ${
+                                      isUnread ? 'border-blue-100 bg-blue-50/80 shadow-sm dark:bg-[var(--section-tint)]' : 'border-transparent bg-slate-50/70'
                                     }`}
                                   >
                                     <span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${toneClass}`} />
@@ -485,7 +488,7 @@ export function AppShellNav({
 
       {showTaskTools && (
         <div className="relative w-full">
-          <div className="bg-[#DCE7F5] px-3 pt-3 sm:px-5">
+          <div className="bg-[#DCE7F5] px-3 pt-3 sm:px-5 dark:bg-[var(--app-bg)]">
             <div className="mx-auto flex h-[82px] max-w-[1180px] items-end justify-start gap-2 overflow-x-auto no-scrollbar lg:justify-center">
                 {visibleTaskTabs.map((tab) => {
                   const Icon = tab.icon;
@@ -495,17 +498,16 @@ export function AppShellNav({
                     <button
                       key={tab.id}
                       onClick={() => onActiveTabChange(tab.id)}
-                      className={`flex min-w-[104px] flex-col items-center justify-center gap-1.5 rounded-t-[16px] border px-4 transition-all ${
+                      className={`task-nav-tab flex min-w-[104px] flex-col items-center justify-center gap-1.5 rounded-t-[16px] border px-4 transition-all dark:transition-colors ${
                         isActive
                           ? 'h-[82px] bg-white border-white'
                           : 'h-[66px] bg-slate-100 text-slate-600 border-slate-200/80 hover:bg-slate-50'
                       }`}
-                      style={isActive ? { color: sectionTheme.accent, boxShadow: `0 14px 28px ${sectionTheme.accent}22` } : undefined}
+                      style={isActive ? { color: `var(--section-ink, ${sectionTheme.accent})`, boxShadow: `var(--task-tab-shadow, 0 14px 28px ${sectionTheme.accent}22)` } : undefined}
                     >
                       <Icon
                         size={isActive ? 25 : 21}
                         className={isActive ? '' : 'text-slate-500'}
-                        style={isActive ? { color: sectionTheme.accent } : undefined}
                         strokeWidth={isActive ? 3 : 2.4}
                       />
                       <span className="text-[10px] font-black uppercase tracking-tight">
@@ -518,7 +520,7 @@ export function AppShellNav({
           </div>
 
           <div className="border-b border-slate-200 bg-white px-3 py-4 sm:px-5">
-            <div className="mx-auto grid max-w-[1760px] grid-cols-1 items-center gap-3 lg:grid-cols-[260px_minmax(280px,1fr)_340px]">
+            <div className="mx-auto grid max-w-[1760px] grid-cols-1 items-center gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(280px,340px)_minmax(0,1fr)]">
               <MultiCheckboxFilter
                 label="Equipe"
                 allLabel={userRole === 'admin' ? 'Equipe Total' : `Equipe ${userSector}`}
@@ -529,24 +531,25 @@ export function AppShellNav({
                   label: profile.full_name || 'Usuario',
                   helper: profile.sector || 'Geral',
                 }))}
-                className="w-full"
-                buttonClassName="h-12 rounded-2xl border-2 border-slate-200 bg-white text-slate-900 shadow-[0_4px_12px_rgba(15,23,42,0.06)] hover:border-[var(--section-accent)] hover:text-[var(--section-accent)]"
+                className="w-full lg:max-w-[260px] lg:justify-self-start"
+                buttonClassName="h-12 rounded-2xl border-2 border-slate-200 bg-white text-slate-900 shadow-[0_4px_12px_rgba(15,23,42,0.06)] hover:border-[var(--section-accent)] hover:text-[var(--section-ink)]"
               />
 
               <div className="flex justify-center">
                 {taskAction}
               </div>
 
-              <div className="group w-full">
+              <div className="group w-full lg:max-w-[260px] lg:justify-self-end">
                 <div className="relative flex h-12 items-center">
                   <Search
                     size={18}
                     className="absolute left-5 top-1/2 z-10 -translate-y-1/2 transition-colors duration-300 text-slate-400"
-                    style={{ color: searchTerm ? sectionTheme.accent : undefined }}
+                    style={{ color: searchTerm ? `var(--section-ink, ${sectionTheme.accent})` : undefined }}
                   />
                   <input
                     type="text"
-                    placeholder="DIGITE PARA BUSCAR TAREFAS..."
+                    aria-label="Buscar tarefas"
+                    placeholder="BUSCAR TAREFAS..."
                     value={searchTerm}
                     onChange={(event) => onSearchTermChange(event.target.value)}
                     className={`h-full w-full rounded-2xl border-2 border-slate-200 bg-white pl-14 pr-12 text-[11px] font-black text-slate-900 outline-none transition-all placeholder:text-slate-400 shadow-[0_4px_12px_rgba(15,23,42,0.06)] ${

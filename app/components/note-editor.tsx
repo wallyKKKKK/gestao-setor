@@ -67,7 +67,7 @@ export function NoteEditor({ value, disabled, onChange, onSave }: { value: strin
   } : null });
   if (!editor || !state) return <p className="p-3 text-sm text-slate-500">Carregando editor...</p>;
   const button = (label: string, Icon: LucideIcon, action: () => void, active = false, unavailable = false) => (
-    <button key={label} type="button" title={label} aria-label={label} aria-pressed={active} disabled={disabled || unavailable} onMouseDown={event => event.preventDefault()} onClick={action} className={`flex h-8 w-8 items-center justify-center rounded disabled:opacity-35 ${active ? 'bg-teal-100 text-teal-900' : 'text-slate-600 hover:bg-slate-100'}`}><Icon size={16} /></button>
+    <button key={label} type="button" title={label} aria-label={label} aria-pressed={active} disabled={disabled || unavailable} onMouseDown={event => event.preventDefault()} onClick={action} className={`flex h-8 w-8 items-center justify-center rounded disabled:opacity-35 ${active ? 'bg-teal-100 text-teal-900 dark:bg-[#203432] dark:text-teal-200' : 'text-slate-600 hover:bg-slate-100'}`}><Icon size={16} /></button>
   );
   const link = () => {
     const url = window.prompt('Endereço do link (https://...)', editor.getAttributes('link').href || '');
@@ -78,8 +78,8 @@ export function NoteEditor({ value, disabled, onChange, onSave }: { value: strin
     editor.chain().focus().extendMarkRange('link').setLink({ href: normalized }).run();
   };
   const words = state.text.trim() ? state.text.trim().split(/\s+/).length : 0;
-  return <div className="min-w-0 rounded-md border border-slate-200">
-    <div role="toolbar" aria-label="Formatação da nota" className="flex flex-wrap items-center gap-1 border-b border-slate-200 bg-slate-50 p-2">
+  return <div className="min-w-0 rounded-md border border-slate-200 dark:bg-[var(--app-surface-soft)]">
+    <div role="toolbar" aria-label="Formatação da nota" className="flex flex-wrap items-center gap-1 border-b border-slate-200 bg-[var(--color-slate-50)] p-2 dark:rounded-t-md dark:bg-[var(--app-surface-muted)]">
       <select title="Estilo do texto" aria-label="Estilo do texto" disabled={disabled} value={state.heading} onChange={event => { const level = Number(event.target.value); if (level) editor.chain().focus().setHeading({ level: level as 1 | 2 | 3 }).run(); else editor.chain().focus().setParagraph().run(); }} className="h-8 max-w-full rounded border border-slate-200 bg-white px-2 text-xs"><option value={0}>Normal</option><option value={1}>Título 1</option><option value={2}>Título 2</option><option value={3}>Título 3</option></select>
       <select title="Fonte" aria-label="Fonte" disabled={disabled} value={state.font} onChange={event => { if (event.target.value) editor.chain().focus().setFontFamily(event.target.value).run(); else editor.chain().focus().unsetFontFamily().run(); }} className="h-8 max-w-full rounded border border-slate-200 bg-white px-2 text-xs"><option value="">Fonte padrão</option>{['Arial', 'Georgia', 'Times New Roman', 'Verdana', 'Courier New'].map(font => <option key={font}>{font}</option>)}</select>
       <select title="Tamanho da fonte" aria-label="Tamanho da fonte" disabled={disabled} value={state.size} onChange={event => { if (event.target.value) editor.chain().focus().setFontSize(event.target.value).run(); else editor.chain().focus().unsetFontSize().run(); }} className="h-8 rounded border border-slate-200 bg-white px-2 text-xs"><option value="">Tamanho</option>{[12, 14, 16, 18, 20, 24, 28, 32].map(size => <option key={size} value={`${size}px`}>{size}</option>)}</select>
@@ -100,6 +100,6 @@ export function NoteEditor({ value, disabled, onChange, onSave }: { value: strin
       {button('Limpar formatação', RemoveFormatting, () => { editor.chain().focus().unsetAllMarks().clearNodes().unsetTextAlign().run(); })}
     </div>
     <EditorContent editor={editor} />
-    <p className="border-t border-slate-100 px-3 py-2 text-xs text-slate-500">{words} palavras · {state.text.length} caracteres</p>
+    <p className="border-t border-slate-100 px-3 py-2 text-xs text-slate-500 dark:rounded-b-md dark:bg-[var(--app-surface)]">{words} palavras · {state.text.length} caracteres</p>
   </div>;
 }

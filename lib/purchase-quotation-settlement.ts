@@ -1,6 +1,6 @@
 import type { SupplierItem, SupplierProposal } from '@/lib/purchase-quotation-supplier';
 
-export type BuyerItem = { itemId: string; branchCnpj: string; quantity: number; a7Reference: number; cost: { unitCost: number } | null };
+export type BuyerItem = { itemId: string; branchCnpj: string; quantity: number; a7Reference: number; cost: { unitCost: number; invoiceDate?: string; supplier?: string } | null };
 export type SettlementInvite = {
   supplier_id: string; supplier_name: string; minimum_order: number; expires_at: string;
   revoked_at: string | null; submitted_at: string | null; proposal: SupplierProposal | null;
@@ -100,7 +100,7 @@ export function assessQuotation(round: SettlementRound, invites: SettlementInvit
     list.push(row); linesByItem.set(row.itemId, list);
   }
   const supplierOffers = new Map<string, Array<{
-    supplier: SettlementInvite; unitPrice: number; available: number; multiple: number; paymentDays: number | null; deliveryDays: number | null;
+    supplier: SettlementInvite; unitPrice: number; available: number; multiple: number; paymentDays: number | null; deliveryDays: number | null; note: string;
   }>>();
   for (const invite of invites) {
     if (!invite.submitted_at || !invite.proposal || invite.revoked_at) continue;
@@ -108,7 +108,7 @@ export function assessQuotation(round: SettlementRound, invites: SettlementInvit
     for (const offer of invite.proposal.offers) {
       if (!offer.unitPrice || !offer.available || !offer.multiple) continue;
       const group = supplierOffers.get(offer.itemId) ?? [];
-      group.push({ supplier: invite, unitPrice: offer.unitPrice, available: offer.available, multiple: offer.multiple, paymentDays, deliveryDays });
+      group.push({ supplier: invite, unitPrice: offer.unitPrice, available: offer.available, multiple: offer.multiple, paymentDays, deliveryDays, note: offer.note ?? '' });
       supplierOffers.set(offer.itemId, group);
     }
   }
@@ -118,23 +118,36 @@ export function assessQuotation(round: SettlementRound, invites: SettlementInvit
     const decision = decisions.items[item.id] ?? {};
     const branches = (linesByItem.get(item.id) ?? []).map(row => ({ ...row, finalQuantity: decision.quantities?.[row.branchCnpj] ?? row.quantity }));
     const quantity = branches.reduce((sum, row) => sum + row.finalQuantity, 0);
+    const requestedQuantity = branches.reduce((sum, row) => sum + row.quantity, 0);
     const validQuantities = branches.every(row => validInt(row.finalQuantity, 0, 9999999));
     const quotes = (supplierOffers.get(item.id) ?? []).sort((a, b) =>
       a.unitPrice - b.unitPrice || (b.paymentDays ?? -1) - (a.paymentDays ?? -1)
       || (a.deliveryDays ?? Infinity) - (b.deliveryDays ?? Infinity) || a.supplier.supplier_id.localeCompare(b.supplier.supplier_id));
-    const options = quotes.map(quote => ({ ...quote, eligible: validQuantities && quantity > 0 && quantity <= quote.available && quantity % quote.multiple === 0 }));
-    const suggested = options.find(option => option.eligible);
-    const winner = decision.supplierId === undefined ? suggested : options.find(option => option.supplier.supplier_id === decision.supplierId && option.eligible);
-    const reference = branches.find(row => row.cost)?.cost?.unitCost ?? null;
+    const costs = [...new Set(branches.flatMap(row => row.cost && Number.isFinite(row.cost.unitCost) && row.cost.unitCost > 0 ? [row.cost.unitCost] : []))];
+    const reference = costs.length === 1 ? costs[0] : null;
     const unitFactor = decision.unitsPerPackage ?? null;
-    const referencePerPackage = reference && unitFactor ? reference * unitFactor : null;
-    const difference = winner && referencePerPackage !== null
-      ? (Math.round(winner.unitPrice * 10000) - Math.round(referencePerPackage * 10000)) / 10000 : null;
-    const tag = !winner ? 'Sem compra' : difference === null ? (reference ? 'Confirmar embalagem' : 'Sem referência') : difference > 0 ? 'Não comprar' : 'Comprar';
+    const referenceAmount = reference && unitFactor ? reference * unitFactor : null;
+    const referencePerPackage = referenceAmount !== null && Number.isFinite(referenceAmount) ? referenceAmount : null;
+    const options = quotes.map(quote => {
+      const difference = referencePerPackage === null ? null : (Math.round(quote.unitPrice * 10000) - Math.round(referencePerPackage * 10000)) / 10000;
+      return { ...quote, eligible: validQuantities && quantity > 0 && quantity <= quote.available && quantity % quote.multiple === 0,
+        selectable: quote.available >= quote.multiple,
+        supplied: Math.min(requestedQuantity, Math.floor(quote.available / quote.multiple) * quote.multiple), shortage: Math.max(0, requestedQuantity - Math.floor(quote.available / quote.multiple) * quote.multiple),
+        maximumQuantity: Math.floor(quote.available / quote.multiple) * quote.multiple,
+        difference, differencePercent: difference !== null && referencePerPackage ? difference / referencePerPackage * 100 : null,
+      };
+    });
+    const suggested = options.find(option => option.eligible);
+    const selected = options.find(option => option.supplier.supplier_id === decision.supplierId);
+    const winner = selected?.eligible ? selected : undefined;
+    const difference = selected?.difference ?? null;
+    const tag = !selected ? 'Sem compra' : !winner ? 'Distribuir estoque' : difference === null ? (reference ? 'Confirmar embalagem' : 'Sem referência') : difference > 0 ? 'Não comprar' : 'Comprar';
     const approvalBasis = winner ? JSON.stringify([winner.supplier.supplier_id, winner.unitPrice, unitFactor, quantity]) : '';
     const reasons: string[] = [];
     if (!validQuantities) reasons.push('Quantidade por loja precisa ser inteira e estar dentro do limite.');
-    if (decision.supplierId && !winner) reasons.push('Fornecedor não atende quantidade ou múltiplo.');
+    if (decision.supplierId && !selected) reasons.push('A condição selecionada não está mais disponível; escolha outro fornecedor.');
+    if (selected && quantity > selected.available) reasons.push(`Distribua no máximo ${selected.maximumQuantity} entre as lojas. O fornecedor tem ${selected.available} e foram aprovados ${quantity}.`);
+    if (selected && (quantity <= 0 || quantity % selected.multiple !== 0)) reasons.push(`A quantidade aprovada deve ser positiva e respeitar o múltiplo ${selected.multiple}.`);
     const adjusted = branches.some(row => row.quantity !== row.finalQuantity);
     const reassigned = decision.supplierId !== undefined && decision.supplierId !== (suggested?.supplier.supplier_id ?? null);
     if ((adjusted || reassigned) && !decision.reason?.trim()) reasons.push('Informe o motivo do ajuste de quantidade ou fornecedor.');
@@ -158,7 +171,7 @@ export function assessQuotation(round: SettlementRound, invites: SettlementInvit
       }
       orders.set(supplierId, order);
     }
-    return { item, branches, quantity, options, winner, reference, difference, tag, reasons, approvalBasis };
+    return { item, branches, quantity, requestedQuantity, unfilled: Math.max(0, requestedQuantity - quantity), options, selected, suggested, winner, reference, referencePerPackage, referenceConflict: costs.length > 1, difference, tag, reasons, approvalBasis };
   });
   const orderList = [...orders.values()];
   if (orderList.some(order => !Number.isSafeInteger(order.totalCents))) blockers.push('O total de um pedido excede o limite suportado.');

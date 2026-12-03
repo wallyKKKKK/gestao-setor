@@ -1,0 +1,1 @@
+const React=require('react');const {createRoot}=require('react-dom/client');const {PurchaseCostUpdater}=require('./purchase-cost-updater');createRoot(document.getElementById('root')).render(React.createElement(PurchaseCostUpdater));

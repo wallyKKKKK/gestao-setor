@@ -107,7 +107,9 @@ export function SupplierQuotationPortal() {
       const price = !row.price.trim() ? null : /^\d+(?:[.,]\d{1,4})?$/.test(row.price.trim()) ? Number(row.price.trim().replace(',', '.')) : 0;
       return [{ itemId: item.id, unitPrice: price, available: row.available.trim() ? Number(row.available) : null, multiple: row.multiple.trim() ? Number(row.multiple) : null, note: row.note }];
     });
-    const validQuantity = (value: number | null) => value === null ? !submit : Number.isInteger(value) && value >= 1;
+    const validQuantity = (value: number | null) => value === null ? !submit : Number.isSafeInteger(value) && value >= 1 && value <= 9999999;
+    const missingStock = quoted.find(row => !validQuantity(row.available));
+    if (missingStock) { setError(`Informe o estoque disponível de ${invite.items.find(item => item.id === missingStock.itemId)?.description ?? 'cada item cotado'}, ou marque Não tenho.`); return; }
     const invalid = quoted.find(row => (row.unitPrice === null ? submit : row.unitPrice <= 0) || !validQuantity(row.available) || !validQuantity(row.multiple));
     if (invalid) {
       setError(`Confira o preço, a quantidade e o múltiplo de ${invite.items.find(item => item.id === invalid.itemId)?.description ?? 'um dos itens'}.`);
@@ -141,7 +143,7 @@ export function SupplierQuotationPortal() {
       Produto: item.description, 'Qtd. solicitada': item.quantity,
       Disponibilidade: { unspecified: 'Não informado', available: 'Tenho', unavailable: 'Não tenho' }[values.status],
       'Preço unitário (R$)': values.price ? Number(values.price.replace(',', '.')) : '',
-      'Qtd. disponível': values.available ? Number(values.available) : '',
+      'Estoque disponível': values.available ? Number(values.available) : '',
       'Múltiplo': values.multiple ? Number(values.multiple) : '', 'Observação': values.note,
     });
   });
@@ -216,6 +218,7 @@ export function SupplierQuotationPortal() {
           <label>Prazo de entrega (dias)<input className={fieldClass} type="number" min="0" max="3650" value={delivery} disabled={readonly} onChange={event => setDelivery(event.target.value)} /></label>
           <label>Observação geral<input className={fieldClass} maxLength={1000} value={note} disabled={readonly} onChange={event => setNote(event.target.value)} /></label>
         </div>
+        <p className="text-xs text-slate-600">Informe o estoque disponível na mesma unidade ou embalagem do preço cotado. A quantidade solicitada é a soma das lojas; estoque parcial também pode ser informado.</p>
         <section className="overflow-hidden rounded-lg border border-slate-200 bg-white" aria-label="Itens solicitados">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-2">
             <input className={`${fieldClass} max-w-xs`} placeholder="Buscar item, código ou EAN" aria-label="Buscar item" value={search} onChange={event => { setSearch(event.target.value); setPage(0); }} />
@@ -246,7 +249,7 @@ export function SupplierQuotationPortal() {
               onFocusCapture={event => { if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) setSortSnapshot(current => current ?? offers); }}
               onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget) && !pendingFocus.current) setSortSnapshot(null); }}>
               <colgroup><col className="w-[29%]" /><col className="w-[9%]" /><col className="w-[14%]" /><col className="w-[13%]" /><col className="w-[11%]" /><col className="w-[8%]" /><col className="w-[16%]" /></colgroup>
-              <thead className="sticky top-0 z-10 bg-slate-50"><tr>{['Produto', 'Qtd. solicitada', 'Disponibilidade', 'Preço unitário (R$)', 'Qtd. disponível', 'Múltiplo', 'Observação'].map(label => <SortableTableHeader key={label} column={label} sort={rowSort} className={`${gridCell} px-2 py-2 text-xs`} />)}</tr></thead>
+              <thead className="sticky top-0 z-10 bg-slate-50"><tr>{['Produto', 'Qtd. solicitada', 'Disponibilidade', 'Preço unitário (R$)', 'Estoque disponível', 'Múltiplo', 'Observação'].map(label => <SortableTableHeader key={label} column={label} sort={rowSort} className={`${gridCell} px-2 py-2 text-xs`} />)}</tr></thead>
               <tbody>{sorted.slice(page * pageSize, (page + 1) * pageSize).map((item, index) => {
                 const values = offers[item.id] ?? blankOffer;
                 return <tr key={item.id} data-offer-index={page * pageSize + index} className="odd:bg-white even:bg-slate-50 focus-within:[&>td]:border-b-emerald-500">

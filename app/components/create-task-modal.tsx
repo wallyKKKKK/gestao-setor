@@ -167,7 +167,7 @@ export function CreateTaskModal({
                 <button type="button" onClick={() => { setTaskScheduleMode("mensal"); setSelectedDays(["1"]); }} className={`flex-1 py-1.5 rounded-lg font-black text-[9px] uppercase transition-all ${isMonthly ? "bg-white text-blue-600 shadow-sm" : "text-slate-400"}`}>Mensal</button>
               </div>
               {isOneOff ? (
-                <div className="space-y-2">
+                <div key="one-off-schedule" className="space-y-2">
                   <label className="text-[8px] font-black uppercase text-slate-400 italic">Data de execução</label>
                   <div className="relative h-[50px] group cursor-pointer" onClick={() => dateInputRef.current?.showPicker()}>
                     <div className="absolute inset-0 flex items-center justify-center bg-slate-50 rounded-xl border-2 border-slate-100 font-black text-slate-700 text-base pointer-events-none uppercase">
@@ -178,7 +178,7 @@ export function CreateTaskModal({
                   </div>
                 </div>
               ) : isMonthly ? (
-                <div className="space-y-2">
+                <div key="monthly-schedule" className="space-y-2">
                   <div className="grid grid-cols-2 gap-2 rounded-xl border-2 border-slate-100 bg-slate-50 p-1">
                     <button type="button" onClick={() => setSelectedDays(["1"])} className={`rounded-lg py-2 text-[9px] font-black uppercase transition ${!isMonthlyWeekday ? "bg-white text-blue-600 shadow-sm" : "text-slate-400"}`}>Dia fixo</button>
                     <button type="button" onClick={() => setSelectedDays([buildMonthlyWeekdayRepeat("1", "seg")])} className={`rounded-lg py-2 text-[9px] font-black uppercase transition ${isMonthlyWeekday ? "bg-white text-blue-600 shadow-sm" : "text-slate-400"}`}>Dia da semana</button>

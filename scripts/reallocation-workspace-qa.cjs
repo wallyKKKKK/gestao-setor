@@ -144,6 +144,11 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright')
     assert.equal(await quantity.locator('..').getByText('Sugestão 3',{exact:true}).isVisible(),true);
     assert.match(await inspection.innerText(),/Faltam: 4 un\./);
     await page.screenshot({path:path.join(directory,'inspection.png')});
+    await page.evaluate(()=>{ document.documentElement.dataset.theme='dark'; });
+    assert.equal(await quantity.evaluate(el=>getComputedStyle(el.closest('td')).backgroundColor),'rgb(62, 49, 84)');
+    assert.equal(await quantity.evaluate(el=>getComputedStyle(el.closest('table').querySelector('th')).backgroundColor),'rgb(39, 40, 46)');
+    await page.screenshot({path:path.join(directory,'inspection-dark.png')});
+    await page.evaluate(()=>{ document.documentElement.dataset.theme='light'; });
     assert.equal(await inspection.getByRole('button',{name:'Fechar raio-X',exact:true}).count(),0);
     await page.getByRole('button',{name:'Raio-X',exact:true}).click();
     await page.getByRole('tab',{name:/Necessidades/}).click();

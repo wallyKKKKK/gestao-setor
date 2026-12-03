@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { BadgePercent, CalendarDays, ClipboardList, Clock3, Database, ListTodo, NotebookPen, PackageSearch, ShoppingCart, Shuffle, SlidersHorizontal, Tags, Truck, Users, Wrench, X, FileText } from 'lucide-react';
+import { BadgePercent, CalendarDays, ClipboardList, Clock3, Database, ListTodo, NotebookPen, PackageSearch, PackageX, ShoppingCart, Shuffle, SlidersHorizontal, Tags, Truck, Users, Wrench, X, FileText } from 'lucide-react';
 import type { UserRole } from '@/lib/types';
 import { getSectionTheme } from '@/lib/section-theme';
 import { supabase } from '@/lib/supabase';
 
-export type AppSection = 'INICIO' | 'TAREFAS' | 'REUNIAO' | 'COMPRAS_IA' | 'COTACOES' | 'CADASTROS' | 'ESTOQUE_ERP' | 'PRECIFICACAO' | 'PRE_VENCIDOS' | 'PRAZOS' | 'TRANSPORTE' | 'BALACUBACO' | 'AUDITORIA' | 'NOTAS' | 'USUARIOS' | 'FERRAMENTAS';
+export type AppSection = 'INICIO' | 'TAREFAS' | 'REUNIAO' | 'COMPRAS_IA' | 'COTACOES' | 'RUPTURAS' | 'CADASTROS' | 'ESTOQUE_ERP' | 'PRECIFICACAO' | 'PRE_VENCIDOS' | 'PRAZOS' | 'TRANSPORTE' | 'BALACUBACO' | 'AUDITORIA' | 'NOTAS' | 'USUARIOS' | 'FERRAMENTAS';
 
 interface AppSidebarProps {
   activeSection: AppSection;
@@ -26,6 +26,7 @@ const items = [
   { id: 'FERRAMENTAS' as const, label: 'Ferramentas', icon: Wrench },
   { id: 'COMPRAS_IA' as const, label: 'Compras IA', icon: ShoppingCart },
   { id: 'COTACOES' as const, label: 'Cotações', icon: FileText },
+  { id: 'RUPTURAS' as const, label: 'Rupturas', icon: PackageX },
   { id: 'CADASTROS' as const, label: 'Cadastros', icon: Database },
   { id: 'ESTOQUE_ERP' as const, label: 'Estoque', icon: PackageSearch },
   { id: 'PRECIFICACAO' as const, label: 'Price', icon: Tags },
@@ -109,7 +110,7 @@ export function AppSidebar({
   };
 
   return (
-    <><aside aria-label="Atalhos dos módulos" className="app-sidebar fixed bottom-0 left-0 right-0 md:top-0 md:bottom-0 md:right-auto md:w-20 bg-[#151D33] text-white z-50 border-t md:border-t-0 md:border-r border-white/10">
+    <><aside aria-label="Atalhos dos módulos" className="app-sidebar fixed bottom-0 left-0 right-0 md:top-0 md:bottom-0 md:right-auto md:w-20 bg-[#151D33] text-white z-50 border-t md:border-t-0 md:border-r border-white/10 md:border-r-transparent">
       <div className="h-[76px] md:h-full min-h-0 flex md:flex-col items-center gap-2 md:gap-3 md:py-3 px-2 md:px-0">
         <button
           type="button"

@@ -73,6 +73,7 @@ export function normalizeSupplierProposal(input: unknown, items: SupplierItem[],
     seen.add(itemId);
     const price = unitPrice === null && allowIncomplete ? null : unitPrice;
     if ((price !== null || !allowIncomplete) && (typeof price !== 'number' || !Number.isFinite(price) || price < 0.0001 || price > 9999999)) throw new Error('Informe um preço unitário positivo para os itens cotados.');
+    if (!(allowIncomplete && offer.available === null) && (typeof offer.available !== 'number' || !Number.isSafeInteger(offer.available) || offer.available < 1 || offer.available > 9999999)) throw new Error('Informe o estoque disponível de cada item cotado, ou marque o item como Não tenho.');
     return {
       itemId, unitPrice: typeof price === 'number' ? Number(price.toFixed(4)) : null,
       available: allowIncomplete && offer.available === null ? null : integer(offer.available, 1, 9999999),

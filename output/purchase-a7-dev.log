@@ -1,0 +1,43 @@
+▲ Next.js 16.2.4 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.91.36.87:3000
+- Environments: .env.local
+✓ Ready in 2.5s
+
+ GET / 200 in 3.7s (next.js: 1288ms, proxy.ts: 385ms, application-code: 2.1s)
+✓ Compiled in 993ms
+ GET / 200 in 475ms (next.js: 322ms, proxy.ts: 72ms, application-code: 81ms)
+ GET / 200 in 387ms (next.js: 31ms, proxy.ts: 14ms, application-code: 343ms)
+ GET / 200 in 125ms (next.js: 16ms, proxy.ts: 14ms, application-code: 95ms)
+✓ Compiled in 1856ms
+ GET / 200 in 549ms (next.js: 331ms, proxy.ts: 111ms, application-code: 106ms)
+ GET / 200 in 377ms (next.js: 47ms, proxy.ts: 23ms, application-code: 307ms)
+ GET / 200 in 471ms (next.js: 34ms, proxy.ts: 23ms, application-code: 413ms)
+ GET / 200 in 305ms (next.js: 50ms, proxy.ts: 34ms, application-code: 221ms)
+ GET / 200 in 305ms (next.js: 97ms, proxy.ts: 35ms, application-code: 174ms)
+ GET / 200 in 305ms (next.js: 148ms, proxy.ts: 34ms, application-code: 123ms)
+ GET / 200 in 302ms (next.js: 191ms, proxy.ts: 33ms, application-code: 78ms)
+✓ Compiled in 200ms
+ GET / 200 in 116ms (next.js: 72ms, proxy.ts: 19ms, application-code: 24ms)
+✓ Compiled in 192ms
+ GET / 200 in 386ms (next.js: 263ms, proxy.ts: 34ms, application-code: 89ms)
+✓ Compiled in 249ms
+ GET / 200 in 207ms (next.js: 115ms, proxy.ts: 39ms, application-code: 53ms)
+ GET /api/reallocation/products/attributes?field=manufacturer 200 in 3.6s (next.js: 669ms, proxy.ts: 21ms, application-code: 2.9s)
+ GET /api/reallocation/products/attributes?field=classification 200 in 4.3s (next.js: 791ms, proxy.ts: 21ms, application-code: 3.5s)
+ GET /api/reallocation/products/attributes?field=manufacturer 200 in 793ms (next.js: 24ms, proxy.ts: 22ms, application-code: 747ms)
+ GET /api/reallocation/products/attributes?field=classification 200 in 592ms (next.js: 17ms, proxy.ts: 20ms, application-code: 556ms)
+✓ Compiled in 500ms
+✓ Compiled in 3ms
+ GET / 200 in 1129ms (next.js: 494ms, proxy.ts: 260ms, application-code: 375ms)
+ GET / 200 in 252ms (next.js: 43ms, proxy.ts: 39ms, application-code: 170ms)
+✓ Compiled in 455ms
+ GET / 200 in 872ms (next.js: 560ms, proxy.ts: 149ms, application-code: 162ms)
+ GET /api/reallocation/products/attributes?field=manufacturer 200 in 4.1s (next.js: 184ms, proxy.ts: 29ms, application-code: 3.9s)
+ GET /api/reallocation/products/attributes?field=classification 200 in 4.2s (next.js: 232ms, proxy.ts: 29ms, application-code: 4.0s)
+ GET /api/reallocation/products/attributes?field=classification 200 in 587ms (next.js: 23ms, proxy.ts: 19ms, application-code: 545ms)
+ GET /api/reallocation/products/attributes?field=manufacturer 200 in 904ms (next.js: 17ms, proxy.ts: 16ms, application-code: 871ms)
+ GET /api/reallocation/products/attributes?field=manufacturer 200 in 1030ms (next.js: 27ms, proxy.ts: 29ms, application-code: 974ms)
+ GET /api/reallocation/products/attributes?field=classification 200 in 1056ms (next.js: 70ms, proxy.ts: 31ms, application-code: 956ms)
+ GET /api/reallocation/products/attributes?field=manufacturer 200 in 570ms (next.js: 28ms, proxy.ts: 35ms, application-code: 507ms)
+ GET /api/reallocation/products/attributes?field=classification 200 in 642ms (next.js: 78ms, proxy.ts: 26ms, application-code: 538ms)

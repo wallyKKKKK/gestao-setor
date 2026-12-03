@@ -41,7 +41,9 @@ test('supplier data is normalized and draft responses can be incomplete, unlike 
   assert.throws(() => helpers.normalizeQuotationSupplier({ ...supplier, minimum_order: -1 }), /mínimo/);
   const draft = { ...proposal, deliveryDays: null, offers: [{ ...proposal.offers[0], available: null }] };
   assert.equal(helpers.normalizeSupplierProposal(draft, [item], true).deliveryDays, null);
-  assert.throws(() => helpers.normalizeSupplierProposal(draft, [item]), /inteiros/);
+  assert.throws(() => helpers.normalizeSupplierProposal(draft, [item]), /estoque disponível/);
+  assert.equal(helpers.normalizeSupplierProposal({ ...proposal, offers: [{ ...proposal.offers[0], available: 2 }] }, [item]).offers[0].available, 2);
+  assert.throws(() => helpers.normalizeSupplierProposal({ ...proposal, offers: [{ ...proposal.offers[0], available: 0 }] }, [item]), /estoque disponível/);
   assert.throws(() => helpers.normalizeSupplierProposal({ ...proposal, offers: [{ ...proposal.offers[0], itemId: '2' }] }, [item]), /inválidos/);
 });
 

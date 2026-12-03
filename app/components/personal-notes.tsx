@@ -175,18 +175,18 @@ export function PersonalNotes({ userId, onCreateTask, onViewTask, refreshKey = 0
         <h1 className="text-lg font-semibold">Minhas notas <span className="ml-2 text-sm font-normal text-slate-500">{notes.length}</span></h1>
         <div className="flex gap-2">
           <button type="button" title="Atualizar notas" aria-label="Atualizar notas" disabled={busy || loading} onClick={() => void load()} className="rounded-md border border-slate-200 bg-white p-2 text-slate-600 disabled:opacity-50"><RefreshCw size={17} className={loading ? 'animate-spin' : ''} /></button>
-          <button type="button" disabled={busy || loading} onClick={() => void create()} className="flex items-center gap-2 rounded-md bg-teal-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"><Plus size={16} /> Nova nota</button>
+          <button type="button" data-theme-accent-fill disabled={busy || loading} onClick={() => void create()} className="flex items-center gap-2 rounded-md bg-teal-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"><Plus size={16} /> Nova nota</button>
         </div>
       </div>
       {error && <p role="alert" className="mb-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       {storageError && <p role="alert" className="mb-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Não foi possível guardar o rascunho neste navegador. Salve na sua conta antes de fechar o app.</p>}
       <div className="grid min-h-[65vh] overflow-hidden rounded-lg border border-slate-200 bg-white md:grid-cols-[280px_minmax(0,1fr)]">
-        <aside className="border-b border-slate-200 md:border-b-0 md:border-r">
+        <aside aria-label="Lista de notas" className="border-b border-slate-200 md:border-b-0 md:border-r dark:bg-[var(--app-sidebar)]">
           <div className="relative m-3"><Search size={16} className="absolute left-3 top-3 text-slate-400" /><input aria-label="Buscar notas" placeholder="Buscar notas..." value={query} onChange={event => setQuery(event.target.value)} className="h-10 w-full rounded-md border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm" /></div>
           <div className="max-h-48 overflow-y-auto md:max-h-[65vh]">
             {loading && !notes.length ? <p role="status" className="p-4 text-sm text-slate-500">Carregando notas...</p> : !filtered.length ? <p className="p-4 text-sm text-slate-500">{query ? 'Nenhuma nota encontrada.' : 'Nenhuma nota ainda.'}</p> : filtered.map(note => {
               const text = drafts[note.id] || note;
-              return <button type="button" key={note.id} disabled={busy} onClick={() => setSelectedId(note.id)} aria-current={selectedId === note.id ? 'true' : undefined} className={`block w-full border-b border-slate-100 px-4 py-3 text-left ${selectedId === note.id ? 'bg-teal-50 border-l-2 border-l-teal-600' : 'hover:bg-slate-50'}`}><span className="block truncate text-sm font-semibold">{text.title || 'Sem título'}{drafts[note.id] ? ' *' : ''}</span><span className="mt-1 block truncate text-xs text-slate-500">{notePlainText(text.content) || 'Nota vazia'}</span><span className="mt-2 block text-[11px] text-slate-400">{new Date(note.updated_at).toLocaleDateString('pt-BR')}</span></button>;
+              return <button type="button" key={note.id} disabled={busy} onClick={() => setSelectedId(note.id)} aria-current={selectedId === note.id ? 'true' : undefined} className={`block w-full border-b border-b-slate-100 px-4 py-3 text-left dark:border-b-transparent ${selectedId === note.id ? 'border-l-2 border-l-teal-600 bg-teal-50 dark:border-l-teal-500 dark:bg-[#203432]' : 'hover:bg-slate-50'}`}><span className="block truncate text-sm font-semibold">{text.title || 'Sem título'}{drafts[note.id] ? ' *' : ''}</span><span className="mt-1 block truncate text-xs text-slate-500">{notePlainText(text.content) || 'Nota vazia'}</span><span className="mt-2 block text-[11px] text-slate-400">{new Date(note.updated_at).toLocaleDateString('pt-BR')}</span></button>;
             })}
           </div>
         </aside>
@@ -202,13 +202,13 @@ export function PersonalNotes({ userId, onCreateTask, onViewTask, refreshKey = 0
                   const converted = noteTaskContent(draft.content);
                   onCreateTask(selected.id, draft.title.trim() || 'Sem título', converted.description, converted.subtasks);
                 }
-              }} className="flex items-center gap-2 rounded-md border border-teal-200 bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-800 hover:bg-teal-100 disabled:opacity-50">
+              }} className="flex items-center gap-2 rounded-md border border-teal-200 bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-800 hover:bg-teal-100 disabled:opacity-50 dark:border-[#36524e] dark:bg-[#203432] dark:text-teal-200 dark:enabled:hover:bg-[#294540] dark:disabled:border-[var(--app-border)] dark:disabled:bg-[var(--app-surface-soft)] dark:disabled:text-[var(--app-text-muted)] dark:disabled:opacity-100">
               <ListTodo size={16} /> {selected.task_id ? 'Ver tarefa' : 'Criar tarefa'}
             </button>
           </div>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <span role="status" className="text-xs text-slate-500">{busy ? 'Salvando...' : dirty ? storageError ? 'Rascunho não salvo neste dispositivo' : 'Rascunho salvo neste dispositivo · Salvar sincroniza com a conta' : 'Salvo na sua conta'}</span>
-            <div className="flex gap-2"><button type="button" title="Excluir nota" aria-label="Excluir nota" disabled={busy || loading} onClick={remove} className="rounded-md p-2 text-slate-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"><Trash2 size={17} /></button><button type="button" disabled={!dirty || busy || loading} onClick={() => void save()} className="flex items-center gap-2 rounded-md bg-teal-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"><Save size={16} /> Salvar</button></div>
+            <div className="flex gap-2"><button type="button" title="Excluir nota" aria-label="Excluir nota" disabled={busy || loading} onClick={remove} className="rounded-md p-2 text-slate-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"><Trash2 size={17} /></button><button type="button" data-theme-accent-fill disabled={!dirty || busy || loading} onClick={() => void save()} className="flex items-center gap-2 rounded-md bg-teal-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"><Save size={16} /> Salvar</button></div>
           </div>
           <input aria-label="Título da nota" placeholder="Sem título" maxLength={200} disabled={busy} value={draft.title} onChange={event => edit('title', event.target.value)} className="mb-4 w-full border-0 bg-transparent text-xl font-semibold outline-none" />
           <NoteEditor key={selected.id} value={draft.content} disabled={busy} onChange={content => edit('content', content)} onSave={() => { if (dirty && !busy && !loading) void save(); }} />

@@ -83,6 +83,9 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright')
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();
     await page.getByText('Rascunho salvo.').waitFor();
     assert.deepEqual(saved.proposal.offers.map(row => [row.itemId, row.unitPrice, row.available]), [['0', 12.99, null], ['2', 1, 100]]);
+    await page.getByRole('button', { name: 'Enviar proposta', exact: true }).click();
+    await page.getByRole('alert').filter({ hasText: 'Informe o estoque disponível de Produto 1' }).waitFor();
+    assert.equal(saved.action, 'save');
     await page.screenshot({ path: path.join(temp, 'mobile.png') });
     console.log(`Supplier grid verified. Screenshots: ${temp}`);
   } finally { await browser.close(); }

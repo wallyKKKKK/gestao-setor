@@ -14,7 +14,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright')
   const root = path.resolve(__dirname, '..');
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'weekly-calendar-qa-'));
   const alias = {};
-  for (const file of ['app/components/weekly-task-schedule-view.tsx', 'lib/task-priority.ts', 'lib/task-recurrence.ts']) {
+  for (const file of ['app/components/weekly-task-schedule-view.tsx', 'app/constants.ts', 'lib/task-card-tone.ts', 'lib/task-priority.ts', 'lib/task-recurrence.ts', 'lib/task-selectors.ts']) {
     const output = path.join(directory, path.basename(file).replace(/\.tsx?$/, '.js'));
     fs.writeFileSync(output, ts.transpileModule(fs.readFileSync(path.join(root, file), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.ReactJSX } }).outputText);
     alias['@/' + file.replace(/\.tsx?$/, '')] = output;
@@ -30,13 +30,29 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright')
     const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, acceptDownloads: true });
     const errors = []; page.on('pageerror', error => errors.push(error.message));
     await page.clock.install({ time: new Date('2026-10-28T12:00:00-03:00') });
-    await page.setContent('<html><body><div style="padding:20px" id="root"></div></body></html>');
+    await page.setContent('<html><body><div style="padding:20px" data-section-theme="TAREFAS" id="root"></div></body></html>');
     await page.addStyleTag({ content: css.css }); await page.addScriptTag({ path: path.join(directory, 'bundle.js') });
     const calendar = page.getByRole('region', { name: 'Calendário de tarefas da semana', exact: true });
     await calendar.waitFor();
     assert.ok((await calendar.boundingBox()).width > 1500);
     const wednesday = page.getByRole('region', { name: 'Quarta 28/10/2026', exact: true });
     assert.equal(await wednesday.getByText('Em andamento', { exact: true }).count(), 1);
+    const cardColors = button => button.evaluate(el => {
+      const { backgroundColor, borderTopColor } = getComputedStyle(el.closest('.task-card-surface'));
+      return { backgroundColor, borderTopColor };
+    });
+    const neutralCard = wednesday.getByRole('button', { name: /Acompanhar entregas/ });
+    const progressCard = wednesday.getByRole('button', { name: /Conferir condições/ });
+    const lightNeutral = await cardColors(neutralCard);
+    assert.equal(lightNeutral.backgroundColor, 'rgb(255, 255, 255)');
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+    const darkNeutral = await cardColors(neutralCard);
+    assert.equal(darkNeutral.backgroundColor, 'rgb(39, 40, 46)');
+    assert.equal(darkNeutral.borderTopColor, darkNeutral.backgroundColor);
+    assert.notEqual((await cardColors(progressCard)).backgroundColor, darkNeutral.backgroundColor);
+    await page.screenshot({ path: path.join(directory, 'desktop-dark.png') });
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+    assert.deepEqual(await cardColors(neutralCard), lightNeutral);
     const tuesday = page.getByRole('region', { name: 'Terça 27/10/2026', exact: true });
     assert.equal(await tuesday.getByText('Em andamento', { exact: true }).count(), 0);
     await wednesday.getByRole('button', { name: /Conferir condições/ }).click();

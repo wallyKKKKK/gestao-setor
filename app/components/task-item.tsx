@@ -7,7 +7,7 @@ import { TaskOccurrenceNotice } from "@/app/components/task-occurrence-notice";
 import { addAuditLog, addTaskHistory, updateTaskCompletion, updateTaskSubtasks } from "@/lib/api";
 import { MARGIN_FLOW_CATEGORY, formatMarginPercent, parseMarginFlowTaskNotes } from "@/lib/margin-flow-task";
 import { getPermissionDeniedMessage } from "@/lib/permissions";
-import { taskPriorityBadgeClassName, taskPriorityLabel } from "@/lib/task-priority";
+import { taskPriorityLabel } from "@/lib/task-priority";
 import { getTaskCardTone, taskCardSurfaceClass, taskCardToneClasses, taskCompletedBackgroundClass } from "@/lib/task-card-tone";
 import { formatToBR, getScheduleDisplayLabel, getTodayStr } from "@/lib/task-recurrence";
 import type { Profile, Subtask, TaskItemProps, TaskWorkflowStatus } from "@/lib/types";
@@ -45,7 +45,6 @@ export const TaskItem = memo(({ task, profiles, hasTradeNotes, onUpdate, onEdit,
   const previousIncompleteOccurrence = isScheduledToday && !task.isDoneToday ? task.previousIncompleteOccurrence : null;
   const assignedProfile = profiles.find((p: Profile) => p.id === task.assigned_to);
   const assignedFirstName = assignedProfile?.full_name?.split(" ")[0] || "Sem dono";
-  const assignedInitial = assignedProfile?.full_name?.charAt(0) || "?";
   const scheduleDisplayLabel = getScheduleDisplayLabel(task);
   const parsedMarginFlow = task.category === MARGIN_FLOW_CATEGORY
     ? parseMarginFlowTaskNotes(task.notes)
@@ -59,7 +58,7 @@ export const TaskItem = memo(({ task, profiles, hasTradeNotes, onUpdate, onEdit,
       : isPostponed
         ? `ADIADA: ${task.nextOcc}`
         : isScheduledToday
-          ? "HOJE"
+          ? "Hoje"
           : scheduleDisplayLabel;
   const swipeDistance = 90;
   const dragAction = feedbackOffset <= -swipeDistance ? "advance" : feedbackOffset >= swipeDistance ? "postpone" : null;
@@ -74,25 +73,25 @@ export const TaskItem = memo(({ task, profiles, hasTradeNotes, onUpdate, onEdit,
   const canPauseWorkflow = !isInProgress || !task.workflow_started_by || task.workflow_started_by === currentUser?.id;
   const pauseDeniedMessage = `Somente ${workflowFirstName} pode pausar esta tarefa.`;
   const subtaskButtonTone = previousIncompleteOccurrence
-    ? "bg-amber-100 border-amber-300 text-amber-800 hover:bg-amber-200"
+    ? "text-amber-800 dark:text-amber-200"
     : task.isDoneToday
-      ? "bg-green-100 border-green-300 text-green-800 hover:bg-green-200"
+      ? "text-green-800 dark:text-green-200"
       : isInProgress
-        ? "bg-blue-100 border-blue-300 text-blue-800 hover:bg-blue-200"
+        ? "text-blue-900 dark:text-blue-200"
         : isLate
-          ? "bg-red-100 border-red-300 text-red-800 hover:bg-red-200"
+          ? "text-red-800 dark:text-red-200"
           : isAdvanced
-            ? "bg-orange-100 border-orange-400 text-orange-900 hover:bg-orange-200 dark:bg-orange-950 dark:text-orange-200 dark:hover:bg-orange-900"
+            ? "text-orange-900 dark:text-orange-200"
             : isPostponed
-              ? "bg-slate-200 border-slate-400 text-slate-800 hover:bg-slate-300"
-            : "bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50";
+              ? "text-slate-800"
+            : "text-slate-600";
   const workflowBadgeClassName = workflowStatus === "em_andamento"
-    ? "border-blue-600 bg-blue-600 text-white shadow-[0_8px_18px_rgba(37,99,235,0.20)]"
+    ? "text-blue-900 dark:text-blue-200"
     : workflowStatus === "bloqueada"
-      ? "border-amber-200 bg-amber-50 text-amber-700"
+      ? "text-amber-900 dark:text-amber-200"
       : workflowStatus === "concluida"
-        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-        : "border-slate-200 bg-white text-slate-600";
+        ? "text-emerald-900"
+        : "text-slate-700";
   const workflowLabel = workflowStatus === "em_andamento"
     ? `Em andamento por ${workflowFirstName}`
     : workflowStatus === "bloqueada"
@@ -314,6 +313,7 @@ export const TaskItem = memo(({ task, profiles, hasTradeNotes, onUpdate, onEdit,
       <div
         ref={cardRef}
         data-task-card
+        data-task-tone={cardTone}
         onPointerDown={beginDrag}
         onPointerMove={moveDrag}
         onPointerUp={finishDrag}
@@ -323,8 +323,7 @@ export const TaskItem = memo(({ task, profiles, hasTradeNotes, onUpdate, onEdit,
         will-change-transform
         ${isDragging ? "transition-none cursor-grabbing" : "transition-all duration-200"}
         ${dragAction === "advance" ? "ring-4 ring-orange-400" : dragAction === "postpone" ? "ring-4 ring-slate-500" : ""}
-        ${taskCardSurfaceClass} ${taskCardToneClasses[cardTone]}
-        ${cardTone === 'previous' ? 'hover:border-amber-500' : cardTone === 'default' ? 'hover:border-blue-300' : ''}`}
+        ${taskCardSurfaceClass} ${taskCardToneClasses[cardTone]}`}
       >
       {previousIncompleteOccurrence && (
         <TaskOccurrenceNotice date={previousIncompleteOccurrence} />
@@ -367,14 +366,14 @@ export const TaskItem = memo(({ task, profiles, hasTradeNotes, onUpdate, onEdit,
               alert(manageTaskDeniedMessage);
             }}
             className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full border-4 flex items-center justify-center transition-all ${canManage ? "" : "cursor-not-allowed opacity-50"}
-              ${task.isDoneToday ? "bg-green-600 border-green-700 text-white" : "bg-white border-slate-200 text-transparent hover:border-blue-500"}`}
+              ${task.isDoneToday ? "bg-green-600 border-green-700 text-white" : "bg-[white] border-[var(--color-slate-200)] text-transparent hover:border-blue-500 dark:bg-transparent dark:border-[var(--app-border-strong)] dark:hover:border-blue-400"}`}
           >
             <Check size={22} className="sm:w-[26px] sm:h-[26px]" strokeWidth={4} />
           </button>
 
         </div>
 
-        <div className="flex-1 min-w-[180px] flex flex-col justify-center">
+        <div className="flex-1 min-w-[180px] flex flex-col justify-between self-stretch sm:min-h-[80px]">
           <div
             role="button"
             tabIndex={0}
@@ -389,63 +388,59 @@ export const TaskItem = memo(({ task, profiles, hasTradeNotes, onUpdate, onEdit,
             }}
           >
             <h3 className={`text-xl font-black uppercase tracking-tight leading-tight transition-colors
-              ${task.isDoneToday ? "text-green-900/40" : "text-slate-900 group-hover:text-blue-600"}`}
+              ${task.isDoneToday ? "text-green-900 dark:text-green-100" : "text-slate-900"}`}
             >
               {task.title}
             </h3>
-            <p className={`text-[10px] font-bold text-slate-400 italic line-clamp-1 mt-1 max-w-[720px] min-h-[14px]
-              ${task.isDoneToday ? "text-green-700/30" : ""}
+            <p className={`text-[10px] font-bold text-slate-600 italic line-clamp-1 mt-1 max-w-[720px] min-h-[14px]
+              ${task.isDoneToday ? "text-green-800 dark:text-green-200" : ""}
               ${displayNotes ? "" : "invisible"}`}
             >
               {displayNotes || "Sem descrição"}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 mt-2">
-            <span className="inline-flex h-7 max-w-[150px] items-center gap-1.5 rounded-full border border-slate-200 bg-white px-1.5 pr-3 text-[8px] font-black uppercase tracking-wide text-slate-800 shadow-sm">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-900 text-[8px] font-black text-white">
-                {assignedInitial}
-              </span>
+          <div className="task-card-metadata mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-semibold leading-relaxed">
+            <span className="inline-flex max-w-[150px] items-center text-slate-800">
               <span className="truncate">{assignedFirstName}</span>
             </span>
-            <span className="inline-flex h-6 items-center rounded-full border border-blue-200 bg-blue-50 px-3 text-[8px] font-black uppercase tracking-wide text-blue-700 shadow-sm">
+            <span className="inline-flex items-center text-blue-900 dark:text-blue-200">
               {task.category}
             </span>
-            <span className={`inline-flex h-6 items-center gap-1 rounded-full border px-3 text-[8px] font-black uppercase tracking-wide shadow-sm ${taskPriorityBadgeClassName(task.priority)}`}>
-              <Flag size={11} strokeWidth={3} />
+            <span className={`inline-flex items-center gap-1 ${task.priority === 'alta' ? 'text-red-900' : task.priority === 'baixa' ? 'text-slate-700' : 'text-blue-900 dark:text-blue-200'}`}>
+              <Flag size={11} strokeWidth={2.5} />
               {taskPriorityLabel(task.priority)}
             </span>
             <span
               title={task.workflow_blocked_reason || workflowLabel}
-              className={`inline-flex h-6 max-w-[210px] items-center rounded-full border px-3 text-[8px] font-black uppercase tracking-wide shadow-sm ${workflowBadgeClassName}`}
+              className={`inline-flex max-w-[210px] items-center ${workflowBadgeClassName}`}
             >
               <span className="truncate">{workflowLabel}</span>
             </span>
             {marginFlowData && (
               <>
-                <span className="inline-flex h-6 max-w-[240px] items-center rounded-full border border-slate-200 bg-white px-3 text-[8px] font-black uppercase tracking-wide text-slate-700 shadow-sm">
+                <span className="inline-flex max-w-[240px] items-center text-slate-700">
                   <span className="truncate">{marginFlowData.category}</span>
                 </span>
-                <span className="inline-flex h-6 items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 text-[8px] font-black uppercase tracking-wide text-emerald-700 shadow-sm">
+                <span className="inline-flex items-center text-emerald-900">
                   Margem: {formatMarginPercent(marginFlowData.marginPercent)}
                 </span>
-                <span className="inline-flex h-6 items-center rounded-full border border-indigo-200 bg-indigo-50 px-3 text-[8px] font-black uppercase tracking-wide text-indigo-700 shadow-sm">
+                <span className="inline-flex items-center text-indigo-800 dark:text-indigo-200">
                   Markup: {formatMarginPercent(marginFlowData.markupPercent)}
                 </span>
               </>
             )}
             {hasScheduleOverride && (
-              <span className={`inline-flex h-6 items-center rounded-full px-3 text-[8px] font-black uppercase tracking-wide border shadow-sm ${
-                isAdvanced ? "bg-orange-700 border-orange-800 text-white" : "bg-slate-700 border-slate-800 text-white"
+              <span className={`inline-flex items-center ${
+                isAdvanced ? "text-orange-900" : "text-slate-700"
               }`}>
-                {isAdvanced ? "ADIANTADA" : "ADIADA"}
+                {isAdvanced ? "Adiantada" : "Adiada"}
               </span>
             )}
             <span
               title={scheduleLabel}
-              className={`inline-flex h-6 max-w-[220px] items-center rounded-full px-3 text-[8px] font-black uppercase tracking-wide border shadow-sm
-              ${task.isDoneToday ? "bg-green-100 border-green-200 text-green-700" :
-                isLate ? "bg-red-600 border-red-700 text-white" : "bg-slate-100 border-slate-200 text-slate-700"}`}
+              className={`inline-flex max-w-[220px] items-center
+              ${task.isDoneToday ? "text-green-900 dark:text-green-200" : isLate ? "text-red-900" : "text-slate-700"}`}
             >
               <span className="truncate">{scheduleLabel}</span>
             </span>
@@ -456,7 +451,7 @@ export const TaskItem = memo(({ task, profiles, hasTradeNotes, onUpdate, onEdit,
           {subTotal > 0 && (
             <button
               type="button"
-              className={`flex items-center gap-3 px-4 py-2 rounded-2xl border-2 transition-all cursor-pointer
+              className={`task-subtask-relief flex items-center gap-3 px-4 py-2 rounded-2xl border-2 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current
                 ${subtaskButtonTone} ${expanded ? "ring-1 ring-current" : ""}`}
               onPointerDown={(event) => event.stopPropagation()}
               onClick={(event) => {

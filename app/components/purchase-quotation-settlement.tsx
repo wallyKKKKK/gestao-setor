@@ -133,13 +133,13 @@ export function PurchaseQuotationSettlement({ active, roundId, onClosed, onDirty
   const pending = detail?.invites.filter(invite => !invite.revoked_at && !invite.submitted_at && Date.parse(invite.expires_at) > checkedAt).length ?? 0;
   const filtered = assessment?.rows.filter(row => {
     const matches = `${row.item.description} ${row.item.ean} ${row.item.code}`.toLocaleLowerCase('pt-BR').includes(query.trim().toLocaleLowerCase('pt-BR'));
-    return matches && (filter === 'all' || (filter === 'cost' ? row.tag === 'Não comprar' : row.reasons.length > 0));
+    return matches && (filter === 'all' || (filter === 'cost' ? row.options.some(option => option.difference !== null && option.difference > 0) : filter === 'partial' ? row.options.some(option => option.shortage > 0) : row.reasons.length > 0));
   }) ?? [];
   const currentPage = Math.min(page, Math.max(0, Math.ceil(filtered.length / pageSize) - 1));
   const sorted = rowSort.sortRows(filtered, (row, column) => {
     if (column === 'product') return row.item.description;
     if (column === 'reference') return row.reference;
-    if (column === 'winner') return row.winner?.supplier.supplier_name;
+    if (column === 'winner') return row.selected?.supplier.supplier_name;
     return row.options.find(option => option.supplier.supplier_id === column)?.unitPrice;
   });
   const closed = detail?.settlement?.closed_at;
@@ -182,7 +182,7 @@ export function PurchaseQuotationSettlement({ active, roundId, onClosed, onDirty
 
   return <div hidden={!active} className="space-y-3 text-sm text-slate-900">
     <header className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-base font-bold">{closed ? 'Pedidos por fornecedor' : 'Apuração da cotação'}</h2>
+      <h2 className="text-base font-bold">{closed ? 'Pedidos por fornecedor' : 'Condições por produto'}</h2>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <button type="button" aria-label="Atualizar apuração" title="Atualizar apuração" className={button} disabled={saving || loading} onClick={refresh}><RefreshCw size={15} /></button>
       </div>
@@ -196,17 +196,17 @@ export function PurchaseQuotationSettlement({ active, roundId, onClosed, onDirty
       <div className="flex flex-wrap items-center gap-2">
         <input className={`${control} w-64 max-w-full`} type="search" aria-label="Pesquisar produto" placeholder="Buscar produto, código ou EAN" value={query} onChange={event => { setQuery(event.target.value); setPage(0); }} />
         <select className={control} aria-label="Filtrar produtos" value={filter} onChange={event => { setFilter(event.target.value); setPage(0); }}>
-          <option value="all">Todos os produtos</option><option value="cost">Acima do custo</option><option value="issues">Com pendência</option>
+          <option value="all">Todos os produtos</option><option value="cost">Com condição acima do custo</option><option value="partial">Com estoque parcial</option><option value="issues">Com pendência</option>
         </select>
-        <span className="text-xs text-slate-600">{respondents.length} respostas · {pending} convites pendentes · {assessment.rows.filter(row => !row.winner).length} produtos sem compra</span>
+        <span className="text-xs text-slate-600">{respondents.length} respostas · {pending} convites pendentes · {assessment.rows.filter(row => row.selected).length} produtos com condição selecionada · {assessment.rows.filter(row => row.selected && !row.winner).length} distribuições pendentes</span>
       </div>
       <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
         <table className="w-full text-left text-xs">
           <thead className="bg-slate-50"><tr>
             <SortableTableHeader sort={rowSort} column="product" className={`${cell} min-w-44`}>Produto</SortableTableHeader>
-            <SortableTableHeader sort={rowSort} column="reference" className={`${cell} min-w-32`}>Custo e decisão</SortableTableHeader>
-            {respondents.map(invite => <SortableTableHeader sort={rowSort} column={invite.supplier_id} key={invite.supplier_id} className={`${cell} min-w-28`}>{invite.supplier_name}</SortableTableHeader>)}
-            <SortableTableHeader sort={rowSort} column="winner" className={`${cell} min-w-36`}>Vencedor</SortableTableHeader>
+            <SortableTableHeader sort={rowSort} column="reference" className={`${cell} min-w-40`}>Última compra / embalagem</SortableTableHeader>
+            {respondents.map(invite => <SortableTableHeader sort={rowSort} column={invite.supplier_id} key={invite.supplier_id} className={`${cell} min-w-52`}>{invite.supplier_name}</SortableTableHeader>)}
+            <SortableTableHeader sort={rowSort} column="winner" className={`${cell} min-w-40`}>Condição selecionada</SortableTableHeader>
           </tr></thead>
           <tbody>
             {sorted.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map(row => {
@@ -214,8 +214,7 @@ export function PurchaseQuotationSettlement({ active, roundId, onClosed, onDirty
               const isExpanded = expanded === row.item.id;
               const original = row.branches.reduce((total, branch) => total + branch.quantity, 0);
               const needsApproval = row.tag === 'Não comprar' || row.tag === 'Sem referência';
-              const selectedSupplier = decision.supplierId === undefined ? 'auto' : decision.supplierId ?? 'none';
-              return <SettlementItemRows key={row.item.id} {...{ row, decision, isExpanded, original, needsApproval, selectedSupplier, respondents, setItem }}
+              return <SettlementItemRows key={row.item.id} {...{ row, decision, isExpanded, original, needsApproval, respondents, setItem }}
                 onToggle={() => setExpanded(isExpanded ? '' : row.item.id)} />;
             })}
             {!filtered.length && <tr><td colSpan={respondents.length + 3} className="p-6 text-center text-slate-600">Nenhum produto encontrado.</td></tr>}
@@ -272,47 +271,59 @@ function OrderLinesTable({ lines }: { lines: QuotationOrder['lines'] }) {
 }
 
 type AssessedRow = ReturnType<typeof assessQuotation>['rows'][number];
-function SettlementItemRows({ row, decision, isExpanded, original, needsApproval, selectedSupplier, respondents, setItem, onToggle }: {
-  row: AssessedRow; decision: ItemDecision; isExpanded: boolean; original: number; needsApproval: boolean; selectedSupplier: string;
+function SettlementItemRows({ row, decision, isExpanded, original, needsApproval, respondents, setItem, onToggle }: {
+  row: AssessedRow; decision: ItemDecision; isExpanded: boolean; original: number; needsApproval: boolean;
   respondents: Array<SettlementInvite & { unavailable: Set<string> }>;
   setItem: (id: string, patch: Partial<ItemDecision>, structural?: boolean) => void; onToggle: () => void;
 }) {
   const offers = new Map(row.options.map(option => [option.supplier.supplier_id, option]));
-  const percent = row.reference && decision.unitsPerPackage && row.difference !== null ? row.difference / (row.reference * decision.unitsPerPackage) * 100 : null;
   return <>
     <tr>
       <th scope="row" className={cell}><button type="button" className="text-left font-semibold text-emerald-800 hover:underline" aria-expanded={isExpanded} onClick={onToggle}>{row.item.description}</button>
         <span className="mt-1 block font-normal text-slate-600">{row.item.ean} · Qtd. {original}{original !== row.quantity ? ` → ${row.quantity}` : ''}</span></th>
-      <td className={cell}>{row.reference !== null ? money.format(row.reference) + ' / un.' : 'Sem custo'}
+      <td className={cell}>{row.reference !== null ? money.format(row.reference) + ' / un.' : row.referenceConflict ? 'Histórico divergente' : 'Sem custo no histórico'}
+        <label className="mt-2 grid gap-1 text-slate-600">Unidades por embalagem
+          <input aria-label={`Unidades por embalagem: ${row.item.description}`} className={`${control} w-24`} type="number" min={1} max={999999} step={1} value={decision.unitsPerPackage ?? ''}
+            onChange={event => {
+              const value = event.currentTarget.valueAsNumber;
+              if (Number.isNaN(value) || (Number.isSafeInteger(value) && value > 0 && value <= 999999)) setItem(row.item.id, { unitsPerPackage: Number.isNaN(value) ? undefined : value }, true);
+            }} />
+        </label>
+        {row.referencePerPackage !== null && <span className="mt-1 block text-slate-600">Histórico / embalagem: {money.format(row.referencePerPackage)}</span>}
         <strong className={`mt-1 block ${row.tag === 'Comprar' ? 'text-emerald-800' : needsApproval ? 'text-red-700' : 'text-slate-700'}`}>{row.tag}</strong>
-        {row.difference !== null && row.difference > 0 && <span className="text-red-700">+{money.format(row.difference)} ({percent?.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%)</span>}
         {!!row.reasons.length && <span className="block text-amber-800">{row.reasons.length} pendência(s)</span>}
       </td>
       {respondents.map(invite => {
         const offer = offers.get(invite.supplier_id);
-        return <td key={invite.supplier_id} className={`${cell} ${row.winner?.supplier.supplier_id === invite.supplier_id ? 'bg-emerald-50' : ''}`}>
-          {offer ? <><strong>{money.format(offer.unitPrice)}</strong><span className="mt-1 block text-slate-600">{offer.available} disp. · múltiplo {offer.multiple}</span>
-            {!offer.eligible && <span className="block text-amber-800">Não atende</span>}</> : invite.unavailable.has(row.item.id) ? 'Indisponível' : 'Sem preço'}
+        return <td key={invite.supplier_id} className={`${cell} ${row.selected?.supplier.supplier_id === invite.supplier_id ? 'bg-emerald-50' : ''}`}>
+          {offer ? <>
+            <label className="flex items-center gap-2 font-semibold"><input type="checkbox" aria-label={`Selecionar ${invite.supplier_name} para ${row.item.description}`} checked={row.selected?.supplier.supplier_id === invite.supplier_id} disabled={!offer.selectable}
+              onChange={event => { setItem(row.item.id, { supplierId: event.target.checked ? invite.supplier_id : null }, true); if (!isExpanded) onToggle(); }} />{money.format(offer.unitPrice)}</label>
+            <span className="mt-1 block text-slate-600">Pagamento: {offer.paymentDays ?? '—'} dias · Entrega: {offer.deliveryDays ?? '—'} dias</span>
+            <span className="mt-1 block text-slate-600">Estoque: {offer.available} · múltiplo {offer.multiple}</span>
+            <span className={`block ${offer.shortage > 0 ? 'text-amber-800' : 'text-emerald-800'}`}>{offer.shortage > 0 ? `Atende parcialmente: ${offer.supplied} de ${original} · faltam ${offer.shortage}` : 'Atende todas as lojas'}</span>
+            {!offer.selectable && <span className="block text-red-700">Estoque menor que o múltiplo</span>}
+            {offer.difference === null ? <span className="mt-1 block text-slate-500">{row.reference === null ? 'Sem comparação com histórico' : 'Sem comparação: confirme a embalagem'}</span> : <span className={`mt-1 block font-semibold ${offer.difference > 0 ? 'text-red-700' : offer.difference < 0 ? 'text-emerald-700' : 'text-slate-600'}`}>
+              {offer.difference > 0 ? 'Mais caro' : offer.difference < 0 ? 'Economia' : 'Mesmo custo'} · {offer.difference > 0 ? '+' : ''}{money.format(offer.difference)} ({offer.differencePercent! > 0 ? '+' : ''}{offer.differencePercent!.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%)
+            </span>}
+            {offer.note && <span className="mt-1 block break-words text-slate-600">{offer.note}</span>}
+          </> : invite.unavailable.has(row.item.id) ? 'Sem estoque' : 'Sem preço'}
         </td>;
       })}
-      <td className={cell}><select aria-label={`Vencedor: ${row.item.description}`} className={`${control} w-full max-w-48`} value={selectedSupplier}
-        onChange={event => {
-          const value = event.target.value;
-          setItem(row.item.id, { supplierId: value === 'auto' ? undefined : value === 'none' ? null : value }, true);
-          if (!isExpanded) onToggle();
-        }}>
-        <option value="auto">Automático</option><option value="none">Não comprar</option>
-        {row.options.filter(option => option.eligible || option.supplier.supplier_id === selectedSupplier).map(option =>
-          <option key={option.supplier.supplier_id} value={option.supplier.supplier_id}>{option.supplier.supplier_name}</option>)}
-      </select><span className="mt-1 block text-slate-600">{row.winner?.supplier.supplier_name ?? 'Sem vencedor'}</span></td>
+      <td className={cell}><strong>{row.selected?.supplier.supplier_name ?? 'Nenhuma condição selecionada'}</strong>
+        {row.selected && <><span className={`mt-1 block ${row.winner ? 'text-emerald-800' : 'text-amber-800'}`}>{row.winner ? `${row.quantity} aprovados` : 'Distribuição pendente'}</span>
+          <span className="block text-slate-600">Faltam {row.unfilled} para a demanda original</span></>}
+        {decision.supplierId && <button type="button" className={`${button} mt-2`} aria-label={`Limpar seleção: ${row.item.description}`} onClick={() => setItem(row.item.id, { supplierId: null }, true)}>Limpar seleção</button>}
+      </td>
     </tr>
     {isExpanded && <tr><td colSpan={respondents.length + 3} className={`${cell} bg-slate-50`}>
       <div className="flex max-w-[min(60rem,80vw)] flex-wrap items-start gap-4 py-2">
         <div className="grid gap-1">
-          <strong>Quantidade por loja</strong>
+          <strong>Distribuição por loja</strong>
+          {row.selected && <p className={row.quantity > row.selected.available ? 'text-red-700' : 'text-slate-600'}>Demanda: {original} · Estoque: {row.selected.available} · Aprovado: {row.quantity} · Limite pelo múltiplo: {row.selected.maximumQuantity}</p>}
           {row.branches.map(branch => <label key={branch.branchCnpj} className="flex flex-wrap items-center gap-2">
             <span>{branch.branchCnpj} · original: {branch.quantity}</span>
-            <input className={`${control} w-20`} type="number" min={0} max={9999999} step={1} value={branch.finalQuantity}
+            <input aria-label={`Quantidade para ${branch.branchCnpj}: ${row.item.description}`} className={`${control} w-20`} type="number" min={0} max={row.selected?.maximumQuantity ?? 9999999} step={1} value={branch.finalQuantity}
               onChange={event => {
                 const value = event.currentTarget.valueAsNumber;
                 if (Number.isSafeInteger(value) && value >= 0 && value <= 9999999) setItem(row.item.id, { quantities: { ...decision.quantities, [branch.branchCnpj]: value } }, true);
@@ -320,13 +331,6 @@ function SettlementItemRows({ row, decision, isExpanded, original, needsApproval
           </label>)}
         </div>
         <div className="grid flex-1 gap-2">
-          <label className="grid gap-1">Unidades por embalagem
-            <input className={`${control} w-24`} type="number" min={1} max={999999} step={1} value={decision.unitsPerPackage ?? ''}
-              onChange={event => {
-                const value = event.currentTarget.valueAsNumber;
-                if (Number.isNaN(value) || (Number.isSafeInteger(value) && value > 0 && value <= 999999)) setItem(row.item.id, { unitsPerPackage: Number.isNaN(value) ? undefined : value }, true);
-              }} />
-          </label>
           <label className="grid gap-1">Motivo da alteração de fornecedor ou quantidade
             <input className={control} maxLength={500} value={decision.reason ?? ''} onChange={event => setItem(row.item.id, { reason: event.target.value })} />
           </label>

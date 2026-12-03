@@ -7,6 +7,7 @@ export type ThemedAppSection =
   | 'REUNIAO'
   | 'COMPRAS_IA'
   | 'COTACOES'
+  | 'RUPTURAS'
   | 'CADASTROS'
   | 'ESTOQUE_ERP'
   | 'PRECIFICACAO'
@@ -77,6 +78,10 @@ export const SECTION_THEMES: Record<ThemedAppSection, SectionTheme> = {
     accent: '#047857',
     soft: '#ecfdf5',
     softDark: '#0b2920',
+  },
+  RUPTURAS: {
+    helper: 'Fornecedores', gradientClassName: 'from-rose-700 to-orange-600',
+    iconClassName: 'bg-rose-700 text-white', accent: '#be123c', soft: '#fff1f2', softDark: '#371b23',
   },
   CADASTROS: {
     helper: 'Base mestre',

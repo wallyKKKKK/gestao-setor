@@ -1,0 +1,1 @@
+const React=require('react');const {createRoot}=require('react-dom/client');const {PurchaseA7Order}=require('./app/components/purchase-a7-order');createRoot(document.getElementById('root')).render(React.createElement(PurchaseA7Order,{branches:[{name:'Loja A',code:'01',cnpj:'41.634.367/0001-44',is_active:true}]}));

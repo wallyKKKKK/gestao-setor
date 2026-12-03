@@ -143,7 +143,7 @@ export function TaskListView({
   const firstName = profiles.find((profile) => profile.id === currentUser?.id)?.full_name?.trim().split(/\s+/)[0];
 
   return (
-    <div className="mx-auto w-full max-w-[1180px] space-y-5 px-2 pt-12 sm:px-[30px]">
+    <div className="mx-auto w-full max-w-[1180px] space-y-5 px-2 pt-4 sm:px-[30px]">
       {legendTarget && legendItems.length > 0 && createPortal(
       <div role="group" aria-label="Legenda de cores das tarefas" className="overflow-x-auto border-b border-slate-200 bg-slate-50 px-3 py-2">
         <div className="mx-auto flex w-max gap-2 pr-1 [--task-shadow-offset:2px]">
